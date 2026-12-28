@@ -12,6 +12,10 @@ aucun push GitHub.
    d'accueil, vérifier le bouton discret **« 🎓 Tutoriel »** en haut à gauche,
    sous la barre supérieure (il ne masque ni ressources, ni menu, ni minimap).
    La proposition de tutoriel ne doit **pas** recouvrir le menu principal.
+   **Contrôle orientation** : tenir ensuite l'iPhone en **portrait** — le jeu
+   se tourne en paysage, et le bouton, la carte tutoriel et l'aide tactile
+   doivent suivre la même rotation (texte lisible dans le sens du jeu,
+   zones sûres respectées), en plein écran comme hors plein écran.
 2. **Lancer une nouvelle partie.** Dans la seconde qui suit, une carte basse
    « Première partie ? — Apprendre en 5 étapes » apparaît, sans bloquer la
    partie. Toucher **« Commencer → »**.

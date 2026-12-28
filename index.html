@@ -3041,10 +3041,15 @@ Error generating stack: `+Z.message+`
 </script>
 <!-- EA-TUTORIEL-V1:DEBUT — surcouche tutoriel/aide tactile, autonome, sans asset externe -->
 <style id="ea-tuto-style">
-#ea-tuto-root{position:fixed;inset:0;z-index:99990;pointer-events:none;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
+/* Repère du jeu : en portrait tenu, la scène du jeu est tournée de 90°
+   (rotate(90deg)) pour s'afficher en paysage. La surcouche adopte le même
+   repère : racine tournée de 90°, dimensions inversées, zones sûres et
+   unités viewport remappées (le haut du jeu = bord droit physique, etc.).
+   En paysage tenu, aucun changement. */
+#ea-tuto-root{--ea-safe-top:env(safe-area-inset-top,0px);--ea-safe-right:env(safe-area-inset-right,0px);--ea-safe-bottom:env(safe-area-inset-bottom,0px);--ea-safe-left:env(safe-area-inset-left,0px);--ea-uw:1vw;--ea-uh:1dvh;position:fixed;inset:0;z-index:99990;pointer-events:none;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
 #ea-tuto-root *{box-sizing:border-box}
-#ea-tuto-open{pointer-events:auto;position:fixed;top:calc(env(safe-area-inset-top,0px) + clamp(42px,10dvh,70px));left:calc(env(safe-area-inset-left,0px) + 8px);min-width:44px;min-height:44px;padding:10px 12px;border:1px solid rgba(242,215,150,.75);border-radius:999px;background:rgba(26,18,11,.88);color:#fbf0d2;font:700 14px/1.15 system-ui,-apple-system,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.45);cursor:pointer;touch-action:manipulation}
-#ea-tuto-card{pointer-events:auto;position:fixed;left:calc(env(safe-area-inset-left,0px) + 8px);bottom:calc(env(safe-area-inset-bottom,0px) + clamp(90px,23dvh,158px));width:min(500px,58vw,calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px) - 16px));max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - clamp(140px,33dvh,228px));overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 14px;border:1px solid rgba(242,201,76,.85);border-radius:14px;background:rgba(26,18,11,.96);color:#fbf0d2;box-shadow:0 10px 32px rgba(0,0,0,.6)}
+#ea-tuto-open{pointer-events:auto;position:absolute;top:calc(var(--ea-safe-top) + clamp(42px,calc(10*var(--ea-uh)),70px));left:calc(var(--ea-safe-left) + 8px);min-width:44px;min-height:44px;padding:10px 12px;border:1px solid rgba(242,215,150,.75);border-radius:999px;background:rgba(26,18,11,.88);color:#fbf0d2;font:700 14px/1.15 system-ui,-apple-system,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.45);cursor:pointer;touch-action:manipulation}
+#ea-tuto-card{pointer-events:auto;position:absolute;left:calc(var(--ea-safe-left) + 8px);bottom:calc(var(--ea-safe-bottom) + clamp(90px,calc(23*var(--ea-uh)),158px));width:min(500px,calc(58*var(--ea-uw)),calc(100*var(--ea-uw) - var(--ea-safe-left) - var(--ea-safe-right) - 16px));max-height:calc(100*var(--ea-uh) - var(--ea-safe-top) - var(--ea-safe-bottom) - clamp(140px,calc(33*var(--ea-uh)),228px));overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 14px;border:1px solid rgba(242,201,76,.85);border-radius:14px;background:rgba(26,18,11,.96);color:#fbf0d2;box-shadow:0 10px 32px rgba(0,0,0,.6)}
 #ea-tuto-card[hidden],#ea-tuto-help[hidden]{display:none!important}
 #ea-tuto-kicker{margin:0 0 2px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#f2c94c}
 #ea-tuto-title{margin:0 0 6px;font-size:17px;line-height:1.2;color:#ffe9a8}
@@ -3058,7 +3063,7 @@ Error generating stack: `+Z.message+`
 .ea-tuto-btn-primary{background:linear-gradient(180deg,#f2c94c,#c9973f);border-color:#ffe9a8;color:#2e1f0e;margin-left:auto}
 .ea-tuto-btn[hidden]{display:none!important}
 #ea-tuto-open:focus-visible,.ea-tuto-btn:focus-visible,#ea-tuto-help-close:focus-visible{outline:3px solid #7dd3fc;outline-offset:2px}
-#ea-tuto-help{pointer-events:auto;position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 10px) calc(env(safe-area-inset-right,0px) + 10px) calc(env(safe-area-inset-bottom,0px) + 10px) calc(env(safe-area-inset-left,0px) + 10px);background:rgba(0,0,0,.58)}
+#ea-tuto-help{pointer-events:auto;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:calc(var(--ea-safe-top) + 10px) calc(var(--ea-safe-right) + 10px) calc(var(--ea-safe-bottom) + 10px) calc(var(--ea-safe-left) + 10px);background:rgba(0,0,0,.58)}
 #ea-tuto-help-panel{width:min(780px,100%);max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 18px 18px;border:2px solid #c9973f;border-radius:16px;background:#f3e5c3;color:#2e1f0e;box-shadow:0 14px 44px rgba(0,0,0,.65)}
 #ea-tuto-help-head{display:flex;align-items:center;gap:12px;position:sticky;top:-14px;padding:12px 0 8px;background:#f3e5c3}
 #ea-tuto-help-title{flex:1;margin:0;font-size:19px;line-height:1.2}
@@ -3066,10 +3071,13 @@ Error generating stack: `+Z.message+`
 #ea-tuto-help-panel h3{margin:14px 0 6px;font-size:16px;color:#5d4028}
 #ea-tuto-help-panel p{margin:0 0 6px;font-size:14.5px;line-height:1.42}
 #ea-tuto-help-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}
-@media (max-width:640px){#ea-tuto-help-grid{grid-template-columns:1fr}}
+@media (orientation:landscape) and (max-width:640px){#ea-tuto-help-grid{grid-template-columns:1fr}}
 @media (orientation:portrait){
-#ea-tuto-card{left:calc(env(safe-area-inset-left,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 8px);width:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);max-height:52dvh}
-#ea-tuto-open{top:calc(env(safe-area-inset-top,0px) + 8px)}
+/* Même rotation que la scène du jeu : la surcouche devient un paysage
+   de 100dvh × 100dvw, centrée et tournée de 90°. Zones sûres remappées :
+   haut du jeu = inset droit physique, droite = bas, bas = gauche,
+   gauche = haut. Unités : largeur du jeu = dvh, hauteur du jeu = vw. */
+#ea-tuto-root{--ea-safe-top:env(safe-area-inset-right,0px);--ea-safe-right:env(safe-area-inset-bottom,0px);--ea-safe-bottom:env(safe-area-inset-left,0px);--ea-safe-left:env(safe-area-inset-top,0px);--ea-uw:1dvh;--ea-uh:1vw;inset:auto;left:50%;top:50%;width:100dvh;height:100dvw;transform:translate(-50%,-50%) rotate(90deg)}
 }
 @media (prefers-reduced-motion:reduce){#ea-tuto-progress-fill{transition:none}}
 </style>
