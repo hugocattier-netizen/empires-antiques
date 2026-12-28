@@ -1,0 +1,1 @@
+{"description":"Empires Antiques — RTS tactile iPhone (paysage, français, sans clic droit).","engines":{"node":">=18"},"name":"empires-antiques","private":true,"scripts":{"build":"node tools/build.mjs","serve":"node tools/serve.mjs","test":"node tests/build.test.mjs"},"type":"module","version":"0.1.0"}
