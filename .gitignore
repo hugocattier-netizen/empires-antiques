@@ -1,0 +1,128 @@
+# ============================================================
+# Empires Antiques — .gitignore
+# Règle d'or : aucun secret, certificat ou clé dans le dépôt.
+# Les secrets vivent dans Codemagic / GitHub Actions secrets,
+# jamais dans un fichier commité. En cas de doute, ne pas commiter.
+# ============================================================
+
+# --- Secrets et variables d'environnement ---
+.env
+.env.*
+!.env.example
+*.env
+secrets/
+credentials/
+*.secret
+*.secrets
+
+# --- Certificats, clés et profils Apple / iOS ---
+*.p8
+*.p12
+*.cer
+*.crt
+*.key
+*.pem
+*.der
+*.mobileprovision
+*.provisionprofile
+*.certSigningRequest
+AuthKey_*.p8
+Distribution*.p12
+Development*.p12
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/
+fastlane/test_output/
+fastlane/.env*
+
+# --- Clés génériques (SSH, GPG, jetons) ---
+id_rsa*
+id_ed25519*
+id_ecdsa*
+*.ppk
+*.gpg
+*.asc
+*.keystore
+*.jks
+key.properties
+google-services.json
+GoogleService-Info.plist
+service-account*.json
+*-service-account.json
+firebase-adminsdk*.json
+
+# --- Node / Capacitor / outils JS ---
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm/
+.yarn/cache/
+.pnpm-store/
+dist/
+build/
+out/
+coverage/
+.nyc_output/
+.cache/
+.parcel-cache/
+.vite/
+.turbo/
+*.tsbuildinfo
+
+# --- iOS / Xcode générés ---
+ios/App/Pods/
+ios/App/build/
+ios/DerivedData/
+DerivedData/
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM/
+*.app/
+Pods/
+Carthage/Build/
+
+# --- Android générés (si un jour) ---
+android/app/build/
+android/build/
+android/.gradle/
+.gradle/
+*.aab
+*.apk
+local.properties
+captures/
+
+# --- Codemagic / CI ---
+codemagic-build/
+build-artifacts/
+artifacts/
+*.xcarchive/
+exportOptions.plist
+ExportOptions.plist
+
+# --- Système et éditeurs ---
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+*.log
+tmp/
+temp/
+
+# --- Sauvegardes et exports locaux du jeu ---
+*.save.json
+sauvegardes/
+exports-locaux/

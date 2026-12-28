@@ -1,0 +1,73 @@
+name: Rapport de bug
+description: Signaler un problème dans le jeu (iPhone, Safari, TestFlight)
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci de décrire le bug le plus précisément possible.
+        Une capture d'écran vaut mille mots.
+  - type: textarea
+    id: description
+    attributes:
+      label: Description du bug
+      description: Que se passe-t-il, et que devrait-il se passer à la place ?
+      placeholder: "Ex. : en dézoomant à 6 joueurs, le jeu saccade fortement."
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Étapes pour reproduire
+      description: Les actions exactes, dans l'ordre, depuis le lancement du jeu.
+      placeholder: |
+        1. Nouvelle partie, 6 joueurs, très grande carte
+        2. Dézoomer au maximum
+        3. …
+    validations:
+      required: true
+  - type: dropdown
+    id: contexte
+    attributes:
+      label: Où le bug apparaît-il ?
+      options:
+        - Safari sur iPhone (GitHub Pages / aperçu de PR)
+        - Raccourci écran d'accueil
+        - TestFlight
+        - Autre (préciser ci-dessous)
+    validations:
+      required: true
+  - type: input
+    id: appareil
+    attributes:
+      label: Appareil et version iOS
+      placeholder: "Ex. : iPhone 14 Pro, iOS 18.x"
+    validations:
+      required: true
+  - type: dropdown
+    id: frequence
+    attributes:
+      label: Fréquence
+      options:
+        - À chaque fois
+        - Souvent
+        - Parfois
+        - Une seule fois
+    validations:
+      required: true
+  - type: dropdown
+    id: gravite
+    attributes:
+      label: Gravité
+      options:
+        - Bloquant (partie impossible ou sauvegarde perdue)
+        - Gênant (jouable mais dégradé)
+        - Mineur (cosmétique)
+    validations:
+      required: true
+  - type: textarea
+    id: complements
+    attributes:
+      label: Informations complémentaires
+      description: Capture d'écran, civilisation jouée, âge atteint, taille de carte, nombre de joueurs…
