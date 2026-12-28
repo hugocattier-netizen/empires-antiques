@@ -108,3 +108,48 @@ Variante moderne équivalente : **Settings** → **Rules** →
   (sauf plan payant). Cloudflare Pages prend alors le relais.
 - La protection de `main` cesse d'être appliquée sur le plan
   gratuit : décider avant, pas après.
+
+## Workflow artefact : à créer une fois à la main
+
+L'application Muse connectée à GitHub n'a pas la permission
+« workflows » : elle ne peut pas créer de fichier sous
+`.github/workflows/`. Le workflow de repli se crée donc une fois,
+à la main, depuis Safari :
+
+1. Sur la branche de la PR (ou sur `main` après fusion), touche
+   **Add file** → **Create new file**.
+2. Nom du fichier : `.github/workflows/apercu-pr.yml`
+   (les `/` créent les dossiers).
+3. Colle le contenu ci-dessous, puis **Commit changes** sur une
+   branche dédiée et ouvre une PR.
+
+```yaml
+name: Aperçu de la pull request
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - ".github/workflows/apercu-pr.yml"
+permissions:
+  contents: read
+jobs:
+  apercu:
+    name: Artefact HTML de la PR
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Préparer le dossier d'aperçu
+        run: |
+          mkdir -p apercu
+          cp index.html apercu/index.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apercu-pr-${{ github.event.pull_request.number }}
+          path: apercu/
+          retention-days: 14
+          if-no-files-found: error
+```
+
+Alternative : accorder la permission « Workflows: Read and write »
+à l'application Muse dans les réglages GitHub de l'installation,
+puis demander la création du fichier en PR.
