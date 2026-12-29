@@ -1,0 +1,22 @@
+# Dépendances et produits de build : régénérables, ne pas versionner.
+node_modules/
+www/
+ios/App/App/public/
+ios/App/App/capacitor.config.json
+ios/App/CapApp-SPM/.build/
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/.gradle/
+android/app/build/
+android/build/
+*.ipa
+*.xcarchive/
+DerivedData/
+.DS_Store
+
+# Images générées par scripts/generate-assets.mjs (sources SVG versionnées)
+resources/*.png
+ios/App/App/Assets.xcassets/**/*.png
+android/app/src/main/res/**/*.png
+apercu-prod.html

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Icône provisoire, dessin original géométrique (aucun asset tiers) :
+       temple antique + soleil + lauriers. Régénérer les PNG :
+       npm run assets. Remplacer ce fichier suffit pour changer d'icône. -->
+  <rect width="1024" height="1024" fill="#1a120b"/>
+  <rect x="36" y="36" width="952" height="952" fill="none" stroke="#b98a2f" stroke-width="10"/>
+  <rect x="64" y="64" width="896" height="896" fill="none" stroke="#6b4a1e" stroke-width="4"/>
+  <!-- Soleil -->
+  <circle cx="512" cy="300" r="118" fill="#e0b64a"/>
+  <circle cx="512" cy="300" r="118" fill="none" stroke="#8a6528" stroke-width="8"/>
+  <g stroke="#e0b64a" stroke-width="16" stroke-linecap="round">
+    <line x1="512" y1="118" x2="512" y2="158"/>
+    <line x1="352" y1="168" x2="382" y2="198"/>
+    <line x1="672" y1="168" x2="642" y2="198"/>
+    <line x1="300" y1="300" x2="342" y2="300"/>
+    <line x1="724" y1="300" x2="682" y2="300"/>
+  </g>
+  <!-- Fronton -->
+  <polygon points="512,392 836,540 188,540" fill="#6e1410" stroke="#e0b64a" stroke-width="10" stroke-linejoin="round"/>
+  <circle cx="512" cy="492" r="30" fill="#e0b64a"/>
+  <!-- Entablement -->
+  <rect x="196" y="556" width="632" height="34" fill="#e8dcc0"/>
+  <!-- Colonnes -->
+  <g fill="#e8dcc0">
+    <rect x="232" y="614" width="56" height="196"/>
+    <rect x="372" y="614" width="56" height="196"/>
+    <rect x="512" y="614" width="56" height="196" transform="translate(-28,0)"/>
+    <rect x="624" y="614" width="56" height="196"/>
+    <rect x="736" y="614" width="56" height="196"/>
+  </g>
+  <g fill="#c9b98f">
+    <rect x="220" y="596" width="80" height="20"/>
+    <rect x="360" y="596" width="80" height="20"/>
+    <rect x="472" y="596" width="80" height="20"/>
+    <rect x="612" y="596" width="80" height="20"/>
+    <rect x="724" y="596" width="80" height="20"/>
+  </g>
+  <!-- Base en marches -->
+  <rect x="196" y="826" width="632" height="30" fill="#e8dcc0"/>
+  <rect x="164" y="866" width="696" height="30" fill="#c9b98f"/>
+  <!-- Lauriers stylisés -->
+  <g fill="#5d7a35">
+    <ellipse cx="150" cy="760" rx="26" ry="58" transform="rotate(-28 150 760)"/>
+    <ellipse cx="138" cy="640" rx="26" ry="58" transform="rotate(-14 138 640)"/>
+    <ellipse cx="142" cy="520" rx="26" ry="58" transform="rotate(4 142 520)"/>
+    <ellipse cx="874" cy="760" rx="26" ry="58" transform="rotate(28 874 760)"/>
+    <ellipse cx="886" cy="640" rx="26" ry="58" transform="rotate(14 886 640)"/>
+    <ellipse cx="882" cy="520" rx="26" ry="58" transform="rotate(-4 882 520)"/>
+  </g>
+</svg>
