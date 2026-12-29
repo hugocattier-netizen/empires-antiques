@@ -631,3 +631,65 @@ résultat   : victoire 1 · défaite 0,15 · abandon 0
   merveille ou fin Prestige sur appareil, équilibrage ressenti du lot C
   contre un joueur actif, aimantation/orientation de porte et sélection
   de bâtiment au doigt en partie réelle (lot D).
+
+## Lot E — corrections après test téléphone
+
+### 1. Bouton informations civilisation — fait
+Cause racine : classes Tailwind du lot B absentes du CSS précompilé, bouton
+sans taille ni position réelles. CSS dédié : 44×44 px à l'intérieur de la
+case (marge 6 px), cercle contrasté, aria « Informations sur la
+civilisation … (sans sélectionner) », case réservant 56 px à droite,
+aucun chevauchement, 6 civilisations, deux rotations (jsdom 844×390 et
+390×844 : fiche ouverte sans changer la sélection, reste de la case
+sélectionne). Contrôle visuel iPhone réel restant.
+
+### 2. Carte carrée, minimap carrée, HUD bas — fait, partiel assumé
+Audit : carte déjà carrée en tuiles (84/108/132/164), minimap 360×194,
+départs asymétriques, boutons 20–44 px physiques sur téléphone.
+Après : libellés 84×84…164×164 surface inchangée, départs symétriques
+exactes (plaines rotation 180°, côte miroir), ressources de départ en
+nombre égal garanti, passages BFS vérifiés 4 tailles × 3 cartes,
+ancienne sauvegarde non carrée conservée sans déformation (dimX/dimY).
+Minimap carrée 360×360 design, losange centré 332×166, fond transparent
+sans rectangle noir, labels N/E/S/O, clip-path losange, toucher-glisser
+inverse exacte (aller-retour coins/centre 1e-9, carré et non-carré),
+rouge persistant, rose nourriture, merveille chantier conservés.
+HUD bas : zone réservée bas-droite, grille jamais sous la minimap,
+bandeau adaptatif 2 rangées boutons ≥44 px physiques, villageois
+pages 1-2 + Suite/Retour toujours visibles, constantes nommées.
+Écrans paysage (bandeau design / bouton physique) : 667×375 → 188/44,3 ;
+740×360 → 172/44,5 ; 852×393 → 152/44,6 ; 932×430 → 146/46,6 ;
+1024×768 → 146/51,2. Avant : bandeau 141, rangées 31–44 et 20–28 px.
+Partiel : boutons hors bandeau bas non retravaillés, zones bâtiment plus
+de défilement, ressources fixes sans symétrie globale, archipel
+asymétrique, labels N/E/S/O petits en physique, clip-path Safari à
+valider au doigt.
+
+### 3. Bâtiments souvenir — fait, partiel assumé
+Ennemi/neutre rencontré visible hors champ sombre désaturé, instantané
+figé (PV, avancement, ferme, orientation, période), sans barre PV,
+construit hors de vue invisible jusqu'à observation, retour = réalité,
+détruit hors de vue = souvenir jusqu'à revérification, unités jamais,
+alliés directs, merveille inchangée, id négatif non sélectionnable ni
+cible, minimap rouge persistant, sauvegarde champ `seen`
+rétrocompatible, reconstruction ancienne sauvegarde depuis l'exploré,
+tick brouillard 0,22 s (~0,25 ms/600 souvenirs).
+Partiel : Safari iOS <18 ignore ctx.filter (assombri seulement),
+reconstruction peut révéler un bâtiment construit hors de vue dans
+l'exploré, projectiles visibles dans le brouillard inchangés.
+
+### 4. Défense HUD — fait
+Aucune armure plate ni défense mêlée/flèches séparée pour unités :
+réductions multiplicatives réelles (armure ×0,85, armure archer ×0,85,
+discipline romaine ×0,85). Affichée à côté dégâts/portée pour toute
+unité seule (24 types, guérisseur compris) : 0 % / −15 % / −27,75 %.
+Tour/château : mêlée −15 % · flèches −30 %. Phrase de formule dans
+l'aide. Vulnérabilités selon attaquant exclues du % et documentées.
+Sélection multiple sans ligne défense (existant).
+
+### Tests lot E
+Ancres exactes 60 + 14, syntaxe 4 scripts, fonctions pures, jsdom deux
+rotations, simulations layout 5 écrans, minimap, cycle souvenir complet,
+génération BFS. Suite dépôt relancée. Non testé : iPhone/Safari réel au
+doigt, partie complète, défense tour/bonus actif en partie réelle,
+fluidité 6 joueurs 150 pop.

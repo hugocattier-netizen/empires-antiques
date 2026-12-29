@@ -167,7 +167,7 @@ test("lot B dégâts affichés", () => {
 });
 test("lot B chaînes : icônes, file, minimap, menu pleine page", () => {
   for (const w of ["cvResIcon", "cvResText", "cvCivInfo", "cvSeenEnemyBuildings",
-                   "File de production de", "Détails de la civilisation",
+                   "File de production de", "Informations sur la civilisation",
                    "villageois inactifs sélectionnés", "clearRect",
                    "!(d||bn)&&A(\"footer\"", "!(d||bn)&&A(\"header\""])
     assert.ok(html.includes(w), w);
@@ -520,11 +520,11 @@ test("lot D chaînes : aimantation, orientation, prix payé, sélection", () => 
   await atest("jsdom lot B HUD -5%, minimap, inactifs, file, dégâts", async () => {
     const foot = d.querySelector("footer");
     assert.ok(foot, "bandeau bas en partie");
-    assert.strictEqual(foot.style.height, "141px", "bandeau 148 -> 141 px");
+    assert.ok(["146px","152px","172px","188px"].includes(foot.style.height), "bandeau adaptatif lot E: "+foot.style.height);
     const mm = d.querySelector(".minimap-cv");
     assert.ok(mm, "minimap présente");
     assert.strictEqual(mm.width, 720);
-    assert.strictEqual(mm.height, 388);
+    assert.strictEqual(mm.height, 720);
     assert.strictEqual(mm.style.width, "360px");
     assert.ok(mm.className.includes("bg-transparent"), "pas de rectangle noir");
     const idle = [...d.querySelectorAll("button")]
