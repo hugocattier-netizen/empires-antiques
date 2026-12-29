@@ -1,0 +1,38 @@
+{
+  "dependencies": {
+    "@capacitor/android": "^8.7.2",
+    "@capacitor/app": "^8.1.3",
+    "@capacitor/core": "^8.7.2",
+    "@capacitor/filesystem": "^8.1.7",
+    "@capacitor/ios": "^8.7.2",
+    "@capacitor/share": "^8.0.3",
+    "@capacitor/splash-screen": "^8.0.3",
+    "@capacitor/status-bar": "^8.0.6"
+  },
+  "description": "Coque native Capacitor (iOS d'abord, Android possible) pour Empires Antiques, RTS tactile HTML unique.",
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.2",
+    "esbuild": "^0.28.2",
+    "sharp": "^0.35.6",
+    "jsdom": "^27.0.0"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "name": "empires-antiques-capacitor",
+  "private": true,
+  "scripts": {
+    "app:apply": "node scripts/apply-app-config.mjs",
+    "assets": "node scripts/generate-assets.mjs",
+    "build:web": "node scripts/build-web.mjs",
+    "sync": "npm run build:web && npm run app:apply && npx cap sync",
+    "sync:android": "npm run build:web && npm run app:apply && npx cap sync android",
+    "sync:ios": "npm run build:web && npm run app:apply && npx cap sync ios",
+    "test": "node tests/save-mirror.test.mjs && node scripts/verify.mjs && node tests/essai-simule.test.cjs",
+    "verify": "node scripts/verify.mjs",
+    "test:essai": "node tests/essai-simule.test.cjs",
+    "build:preview": "node scripts/build-preview.mjs"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

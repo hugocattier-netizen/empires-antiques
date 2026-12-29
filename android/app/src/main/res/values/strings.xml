@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Empires Antiques</string>
+    <string name="title_activity_main">Empires Antiques</string>
+    <string name="package_name">com.hugoctt.game.rts.retronew</string>
+    <string name="custom_url_scheme">com.hugoctt.game.rts.retronew</string>
+</resources>
