@@ -413,6 +413,37 @@ test("lot D chaînes : aimantation, orientation, prix payé, sélection", () => 
   assert.ok(html.includes("o.type===\"gate\"&&o.built"), "porte construite en nav");
 });
 
+
+// --- Lot F : fiche au premier plan, couleurs, minimap basse ---
+test("lot F overlay fiche dédié (cause .z-50 absente du CSS précompilé)", () => {
+  assert.ok(html.includes(".cv-civ-overlay{position:absolute;inset:0;z-index:120"),
+    "overlay dédié z-index 120");
+  assert.ok(html.includes(".z-50{z-index:50}"), ".z-50 définie");
+  assert.ok(html.includes('className:"cv-civ-overlay"'), "fiche rendue dans l'overlay");
+  assert.ok(html.includes("PR9-F"), "repère version");
+  assert.ok(html.includes("cvSetCivInfo(null);let Q=u.names"),
+    "fiche fermée au lancement");
+});
+test("lot F légende et lignes colorées", () => {
+  for (const w of ["▲ Vert = Bonus", "▼ Rouge = Malus", "★ Jaune = Clé de la nation",
+                   "cv-card-bonus", "cv-card-malus", "cv-card-cle",
+                   "▼ Malus — Voie de Sparte"])
+    assert.ok(html.includes(w), w);
+});
+test("lot F minimap ancrée pointe basse (mesures écrans)", () => {
+  assert.strictEqual(B.ui.minimap.bottomGapPx, 8);
+  for (const [w, h] of [[667,375],[740,360],[852,393],[932,430],[1024,768]]) {
+    const sceneH = Math.round(Math.max(540, Math.min(720, 1280 * h / w)));
+    const scale = Math.min(w / 1280, h / sceneH);
+    const L = sandbox.__cvHudLayout(1280, sceneH, scale, 108, 108);
+    assert.strictEqual(L.mmSouthGapPx, 8, w + "x" + h + " écart design");
+    const phys = L.mmSouthGapPx * scale;
+    assert.ok(phys >= 4 && phys <= 8, w + "x" + h + " écart physique " + phys);
+    assert.ok(L.mmBottomPx < 0, "boîte carrée descendue, losange ancré");
+    assert.ok(L.physicalButtonPx >= 44, "boutons >= 44 px physiques");
+  }
+});
+
 // --- 3 + 4. jsdom + ancienne sauvegarde ---
 (async () => {
   const { JSDOM } = require("jsdom");
@@ -494,6 +525,47 @@ test("lot D chaînes : aimantation, orientation, prix payé, sélection", () => 
       "fiche fermée");
     assert.deepStrictEqual(errors, []);
   });
+
+  await atest("jsdom lot F scénario bug : 6 fiches, légende, sélection inchangée", async () => {
+    assert.ok(d.body.textContent.includes("PR9-F"), "repère PR9-F visible au menu");
+    const helps = [...d.querySelectorAll("button")]
+      .filter((b) => b.textContent.trim() === "?");
+    assert.strictEqual(helps.length, 6, "6 boutons informations");
+    const selAvant = [...d.querySelectorAll("button.cv-civ-choice")]
+      .map((b) => b.className);
+    for (let i = 0; i < helps.length; i++) {
+      helps[i].click();
+      await sleep(350);
+      const dialog = d.querySelector(".cv-civ-overlay");
+      assert.ok(dialog, "fiche " + i + " visible immédiatement (overlay)");
+      assert.strictEqual(w.getComputedStyle(dialog).zIndex, "120",
+        "fiche au premier plan, au-dessus du menu");
+      for (const t of ["▲ Vert = Bonus", "▼ Rouge = Malus", "★ Jaune = Clé"])
+        assert.ok(dialog.textContent.includes(t), "légende " + t);
+      if (dialog.textContent.includes("Grecs")) {
+        assert.ok(dialog.querySelector(".cv-card-malus"), "malus Sparte séparé");
+        assert.ok(dialog.textContent.includes("plus chères"), "malus technologies");
+        assert.ok(dialog.querySelector(".cv-card-bonus"), "bonus Sparte/Athènes");
+      }
+      // Fermetures alternées : ✕, Fermer, toucher hors fiche.
+      if (i % 3 === 0) {
+        [...dialog.querySelectorAll("button")]
+          .find((b) => b.textContent.trim() === "✕").click();
+      } else if (i % 3 === 1) {
+        [...dialog.querySelectorAll("button")]
+          .find((b) => b.textContent.trim() === "✕ Fermer").click();
+      } else {
+        dialog.click();
+      }
+      await sleep(300);
+      assert.strictEqual(d.querySelector(".cv-civ-overlay"), null,
+        "fiche " + i + " fermée");
+    }
+    assert.deepStrictEqual(
+      [...d.querySelectorAll("button.cv-civ-choice")].map((b) => b.className),
+      selAvant, "sélection inchangée après les 6 fiches");
+    assert.deepStrictEqual(errors, []);
+  });
   await atest("jsdom activation Prestige puis lancement partie", async () => {
     const btn = [...d.querySelectorAll("button")]
       .find((b) => b.textContent.includes("ACTIVER LE MODE PRESTIGE"));
@@ -507,6 +579,8 @@ test("lot D chaînes : aimantation, orientation, prix payé, sélection", () => 
     start.click();
     await sleep(3000);
     assert.ok(d.querySelectorAll("canvas").length >= 1, "canvas de jeu");
+    assert.strictEqual(d.querySelector(".cv-civ-overlay"), null,
+      "lot F : aucune fiche au démarrage de la partie");
     assert.deepStrictEqual(errors, []);
   });
   await atest("jsdom lot C simulation IA en partie (14 s réelles)", async () => {
@@ -527,6 +601,8 @@ test("lot D chaînes : aimantation, orientation, prix payé, sélection", () => 
     assert.strictEqual(mm.height, 720);
     assert.strictEqual(mm.style.width, "360px");
     assert.ok(mm.className.includes("bg-transparent"), "pas de rectangle noir");
+    assert.strictEqual(mm.style.bottom, "-89px",
+      "lot F : pointe basse du losange à 8 px design du bas (boîte descendue)");
     const idle = [...d.querySelectorAll("button")]
       .find((b) => b.textContent.includes("Inactif"));
     assert.ok(idle, "bouton inactifs");

@@ -693,3 +693,50 @@ rotations, simulations layout 5 écrans, minimap, cycle souvenir complet,
 génération BFS. Suite dépôt relancée. Non testé : iPhone/Safari réel au
 doigt, partie complète, défense tour/bonus actif en partie réelle,
 fluidité 6 joueurs 150 pop.
+
+## Lot F — corrections après test iPhone (PR9-F)
+
+Repère visible « PR9-F » sous le titre du menu (anti-cache raccourci).
+
+### 1. Fiche civilisation cachée derrière le menu — fait
+Cause racine : la fiche utilisait la classe `z-50`, absente du CSS
+Tailwind précompilé (même famille que le bug lot E) ; sans z-index,
+le menu (z-30) et l'overlay pause (z-40, rendu après) la recouvraient,
+et elle n'apparaissait qu'au lancement quand le menu se démontait.
+Correctif : classe dédiée `.cv-civ-overlay` (position absolue plein
+écran, z-index 120, fond assombri), `.z-50` définie au passage,
+fermeture ✕ / Fermer / toucher hors fiche, sélection inchangée,
+fiche fermée et réinitialisée au lancement et à la reprise.
+Autres fenêtres vérifiées : menu z-30, pause/save/load z-40,
+aide/diplomatie dans ces overlays, fin de partie z-30 — toutes
+sous la fiche (120) et au-dessus du jeu.
+
+### 2. Couleurs et dessins des fiches — fait
+Légende en haut de chaque fiche : ▲ vert = Bonus, ▼ rouge = Malus,
+★ jaune = Clé de la nation. Cartes teintées, titres et chiffres à la
+couleur de la ligne (verts/rouges/jaunes foncés lisibles, pas de fluo),
+libellé + dessin sur chaque ligne (pas la couleur seule). Doctrine,
+unité/bâtiment unique, héros et merveille en Clé. Effet mixte séparé :
+Grecs, bonus Athènes et bonus Sparte en vert, « technologies plus
+chères » de Sparte en rouge.
+
+### 3. Minimap trop haute — fait
+Cause : ancrage sur la boîte carrée 360×360, losange centré
+verticalement, pointe basse à ~74 % de la boîte : 56 à 86 px
+physiques de vide sous le losange selon l'écran. Correctif : ancrage
+sur la pointe basse visible, constante `bottomGapPx: 8` (design),
+soit 4,2 à 6,4 px physiques du bord bas du HUD ; boîte descendue
+(bottom −89 px design), taille inchangée, clip-path losange inchangé
+(coins transparents non bloquants, toucher caméra exact inchangé).
+Mesures (pointe basse / pointe haute depuis le bas, px physiques) :
+667×375 : 55,7→4,2 / 142,2→91,1 ; 740×360 : 61,8→4,6 / 157,8→101,1 ;
+852×393 : 71,2→5,3 / 181,7→116,4 ; 932×430 : 77,9→5,8 / 198,6→127,6 ;
+1024×768 : 85,6→6,4 / 218,4→140,0. Boutons ≥44 px physiques inchangés.
+
+### Tests lot F
+Suite dépôt : 40 PASS, 0 FAIL (dont scénario jsdom : 6 fiches
+ouvertes/fermées ✕/Fermer/hors fiche, z-index calculé 120, légende,
+malus Sparte, sélection inchangée, aucune fiche au démarrage,
+minimap bottom −89 px, ancienne sauvegarde rechargée).
+Non testé : doigt réel iPhone raccourci plein écran et Android,
+rendu visuel des couleurs et de la descente minimap sur appareil.
