@@ -1,4 +1,4 @@
-# Civarion — audit, lot A (équilibrage) et lot B (HUD/menu/minimap)
+# Civarion — audit, lot A (équilibrage), lot B (HUD/menu/minimap), lot C (IA/comportements)
 
 Base : `main` actuel uniquement (PR 1 à 8 ouvertes, non fusionnées, ignorées).
 Jeu : un seul `index.html` — shim sauvegardes localStorage, script plein écran,
@@ -231,8 +231,150 @@ bundle, avec fonctions pures `__cv*`). Identifiants internes inchangés
   possible dans une chaîne ; symboles et couleurs restent cohérents.
 
 ### Non fait
-- Rien du lot B n'est laissé non fait dans le code. Lots C et D : à venir
-  sur la même branche.
+- Rien du lot B n'est laissé non fait dans le code. Lot C ci-dessous ;
+  lot D : à venir sur la même branche.
+
+## Lot C — IA et comportements d'unités (fait / partiel / non fait)
+
+Règle d'or : l'IA joue avec exactement les mêmes règles que l'humain —
+coûts (`Nl`/`I0`/`_0`, bonus de civilisation compris), temps de
+construction par villageois (diviseur moteur 14, château 55, merveille
+750), files de production (`d1`, population réservée/attente), plafond
+150, ressources récoltées, changement de période payé (`x6`) et mis en
+file à l'hôtel de ville (`gv` secondes, bâtiments requis `tv()`).
+La difficulté ne règle que la qualité/rapidité des décisions : intervalle
+de décision, erreurs/oublis, cibles de population, part et moment de la
+contre-composition, réactivité défensive, agressivité.
+
+### Audit des avantages cachés (avant lot C) — retirés ou justifiés un par un
+
+1. **Bâtiments IA instantanés à PV pleins, sans villageois** (maison,
+   caserne, ferme, comptoir, relais, tour, stockage, générique) —
+   **retiré** : chantier (`built=false`, PV de fondation 15 %),
+   villageois envoyés (`__cvAiAssignBuilders`), temps du moteur,
+   chantier attaquable et finalisable par d'autres villageois.
+2. **Bug muraille IA reconstruite instantanément sans villageois** —
+   **corrigé** : segments en chantier payés au coût de la période,
+   1 villageois par segment, 2 segments par décision, seulement une fois
+   le cœur bâti (période ≥ 1, caserne terminée, pierre en réserve, pas
+   d'autre chantier de mur). Porte idem.
+3. **Port IA gratuit et instantané** — **retiré** : payé (`Nl`), chantier,
+   villageois.
+4. **Changement de période IA gratuit et instantané** à heure fixe selon
+   la difficulté — **retiré** : décision au plus tôt selon la difficulté,
+   puis même coût, même file, mêmes bâtiments requis que l'humain ;
+   annonce à l'achèvement de la file.
+5. **Contre-composition omnisciente** (toute l'armée ennemie comptée,
+   où qu'elle soit) — **retirée** : seulement les unités observées à
+   ≤ 12 cases d'une unité/bâtiment IA, à partir d'un moment et dans une
+   proportion selon la difficulté (Normal : dès 360 s, part 0,65 —
+   légèrement adaptatif, sans triche).
+6. **Héros ennemi ciblé où qu'il soit** — **retiré** : observé à ≤ 16.
+7. **Défenses adverses évaluées à distance** (tours/château près de la
+   cible, château ennemi quelconque, galère ciblant tout bateau/port) —
+   **retiré** : observées à ≤ 16.
+8. **Récolte de la ressource la plus proche sur toute la carte** —
+   **retirée** : rayon de récolte 30 autour du villageois ; avant-poste
+   stockage seulement sur or/pierre à 13–42 cases, en chantier.
+9. **Routes romaines IA vers or/arbre quelconques** — **retiré** : rayon
+   de récolte ; la direction de l'hôtel de ville ennemi reste la position
+   de départ symétrique, connue aussi de l'humain (**justifié**).
+10. **Minuteur d'offensive accéléré par la progression** (première attaque
+    plus tôt que le délai affiché) — **retiré** : secondes réelles,
+    première offensive au plus tôt selon la difficulté, Facile ≥ 360 s.
+11. **Annonces de vagues** (« marche sur votre cité », transport qui
+    approche) — **supprimées** : les offensives ne sont plus annoncées.
+12. **Blocage artificiel de population** (villageois ~13, armée ≤ 22/28,
+    maisons ~7 soit plafond ~43) — **retiré** : cibles par période
+    (villageois 20/36/54/72, armée 8/22/42/68 avant facteur de
+    difficulté), maisons jusqu'à 29 ; Difficile/Très difficile peuvent
+    approcher 150 si l'économie suit.
+13. **Défense IA** : tous les militaires inactifs envoyés dès qu'un ennemi
+    approchait l'hôtel de ville/villageois — **bornée** : menaces près de
+    tout bâtiment/villageois/charrette propre **ou allié**, nombre de
+    défenseurs = menaces × facteur de difficulté (Normal 1,5 : défense
+    performante, moins d'agressivité surtout au début).
+14. **Départ, production, technologies, héros, merveille** — déjà mêmes
+    fonctions que l'humain (`c6`/`wl`/`Tl`/`d1`, files, population) et
+    départ égal (perses +150 nourriture = bonus de civilisation pour
+    tous) : **justifiés, conservés**.
+15. **Choix grec, ressemis égyptien, forêt gauloise, retraites, capacité
+    du héros** — décisions sur l'état propre ou le voisinage visible,
+    difficulté = qualité : **justifiés, conservés**.
+16. **Cible offensive = hôtel de ville ennemi / merveille / bâtiment allié
+    attaqué** — positions de départ symétriques, merveille annoncée à
+    tous dès le chantier (lot A), appel allié : **justifiés**.
+17. **Placement comptoir/relais par balayage de carte** — **partiel** :
+    distance bornée (≤ 34/32), mêmes coûts/temps/villageois, aucune
+    information sur les unités/bâtiments ennemis ; mais le terrain
+    d'emplacement est évalué sans exploration préalable simulée.
+18. **Commerce charrettes/marchands vers marché/hôtel de ville/port
+    étrangers connus** — destination de commerce, mêmes revenus :
+    **justifié** comme les positions de départ.
+
+### Fait
+
+- **Facile** : aucune attaque offensive avant 6 minutes (offensive
+  terrestre, galère, débarquement de transport), défense toujours
+  permise ; seule exception : merveille ennemie en compte à rebours,
+  presque toutes les troupes envoyées dessus immédiatement.
+- **Normal** : légèrement adaptatif dans les limites ci-dessus, défense
+  performante (facteur 1,5), première offensive au plus tôt à 300 s,
+  intervalle 115 s qui se resserre.
+- **Périodes** : l'IA décide, paie, attend la file ; elle passe les
+  périodes si son économie et ses bâtiments le permettent.
+- **Expansion** : nouveaux bâtiments, zones de récolte et avant-postes —
+  stockage près des ressources lointaines, puis caserne/archerie/écurie/
+  tour/maisons/fermes/marché ancrés sur l'avant-poste le plus éloigné
+  (comptoirs carthaginois, relais perses, routes romaines, fermes
+  égyptiennes dès la période primaire). Hôtel de ville fortifié
+  (muraille + tours) mais murailles/tours après l'économie et la
+  production dans l'ordre de construction : pas la priorité
+  d'architecture du territoire.
+- **Doctrine/civilisation priorisée** : unités uniques déjà doublées dans
+  les choix de production, bâtiments uniques (comptoir/relais/routes),
+  technologies de civilisation en tête de liste (romains fortifications,
+  Athènes archers/savoir vs Sparte infanterie, égyptiens irrigation/or,
+  perses cavalerie, carthaginois commerce, gaulois infanterie/forêt),
+  placement comptoir loin de l'hôtel de ville, relais entre hôtel de
+  ville et marché/centre.
+- **Marché IA** : échange sur déséquilibre vs besoins par période, mêmes
+  taux et frais que l'humain (vendre 100 → `round(70 × cours × facteurs
+  civilisation/Athènes/route romaine)`, cours ×0,94 plancher 0,6 ;
+  acheter 100 pour `round(100 / cours / diviseur)`, cours ×1,05 plafond
+  1,5), réserve de sécurité jamais entamée, un lot par refroidissement
+  selon la difficulté, aucun aller-retour rentable (vérifié par test).
+- **Unités humaines (et IA, mêmes règles)** : auto-attaque dans le rayon
+  d'agression existant, sans poursuite lointaine (laisse d'origine),
+  priorités 1 soldats ennemis, 2 autres unités (villageois, charrettes…),
+  3 tours/bâtiments offensifs (tour, château), 4 autres bâtiments ;
+  militaire sans ordre tiré par une tour/un château/des archers : il
+  attaque la source (projectiles identifiés par `srcId`), sauf soldat
+  ennemi proche prioritaire ; ordre de déplacement jamais interrompu ;
+  villageois et guérisseurs n'attaquent jamais.
+- Lots A et B préservés, anciennes sauvegardes chargeables (minuteurs IA
+  sans `marketT` relus avec défaut 0, testé), identifiants inchangés,
+  ni publicité, ni monnaie, ni multijoueur.
+
+### Partiel / limites honnêtes
+
+- **Placement comptoir/relais** : voir audit n° 17 (terrain évalué sans
+  exploration simulée ; distances bornées, aucun renseignement ennemi).
+- **Connaissance des positions de départ** : voir audit n° 9/16/18.
+- **Équilibrage ressenti non testé en partie complète** : simulations
+  jsdom accélérées ci-dessous, pas de partie entière jouée, pas d'iPhone.
+  En simulation Normal contre un humain inactif, l'IA détruit l'hôtel de
+  ville vers 457 s de jeu ; à confirmer contre un joueur actif.
+- **Population 150** : cibles et maisons le permettent, mais aucune
+  simulation n'a encore atteint 150 (parties simulées arrêtées par la
+  défaite de l'humain inactif) ; fluidité 6 joueurs × 150 toujours non
+  mesurée sur appareil.
+
+### Non fait
+
+- Rien du lot C n'est laissé non fait dans le code, hors limites
+  ci-dessus. Lot D : à venir sur la même branche.
+
 
 ## Constantes `CIVARION_BALANCE`
 
@@ -258,6 +400,27 @@ enemyBuildingMemory:true, berryColor:"#ff5da2", animalColor:"#a9713f"}`,
 `civUnique {romains, grecs, egyptiens, perses, carthaginois, gaulois}`.
 Fonctions pures lot B : `__cvIsDoubleTap`,
 `__cvUpdateSeenEnemyBuildings`, `__cvDisplayedDamage`.
+Lot C, regroupées dans `CIVARION_BALANCE.ai` et `.combat` :
+`ai.sameRulesAsHuman`, `ai.easyNoOffenseBeforeSec:360`,
+`ai.buildersPerSite:2`, `ai.wonderBuilders:5`,
+`ai.maxSitesFinishedPerDecision:3`, `ai.gatherRadius:30`,
+`ai.observedRadius:12`, `ai.expansionMinDist:13`,
+`ai.expansionMaxDist:42`, `ai.defenseRadius:15`, `ai.marketLot:100`,
+`ai.marketReserve{food:250,wood:200,gold:200,stone:150}`,
+`ai.marketNeedsByPeriod[4]`, `ai.villagerTargetByPeriod[20,36,54,72]`,
+`ai.armyTargetByPeriod[8,22,42,68]`,
+`ai.periodEarliestSec{facile:[0,300,660,1020],normal:[0,210,480,780],difficile:[0,165,390,660],tresDifficile:[0,130,320,540]}`,
+`ai.difficulty{facile,normal,difficile,tresDifficile}` chacun
+`{decisionIntervalSec,skipChance,errorRate,villagerFactor,armyFactor,queueDepth,productionPerDecision,counterFromSec,counterShare,defenseFactor,offenseEarliestSec,offenseIntervalSec,minAttackForce,attackShare,marketCooldownSec}`
+(Facile 3,6 s/0,35/0,35/0,55/0,5/1/1/600/0,35/1/360/150/3/0,5/45 ;
+Normal 2,4/0,12/0,15/0,8/0,75/2/2/360/0,65/1,5/300/115/4/0,65/30 ;
+Difficile 1,8/0,04/0,06/1/1/2/3/240/0,85/2/210/90/5/0,8/22 ;
+Très difficile 1,4/0/0,02/1,15/1,15/3/4/150/1/2,5/150/70/6/0,9/16),
+`combat{soldierTypes,civilianTypes,offensiveBuildings:[tower,castle],neverAttackTypes:[villager,priest],retaliatePriorityRadius:6.2}`.
+Fonctions pures lot C : `__cvAiDifficulty`, `__cvAiDifficultyKey`,
+`__cvAiTargets`, `__cvAiCanOffense`, `__cvAiOffenseInterval`,
+`__cvMarketPlan`, `__cvTargetPriority`, `__cvPickAutoTarget`,
+`__cvAiAssignBuilders`, `__cvAiObserved`.
 Les valeurs de table
 (PV bâtiments, coûts héros/merveille, effets technos) sont les valeurs
 après application de ces constantes, patchées dans le bundle.
@@ -339,7 +502,25 @@ résultat   : victoire 1 · défaite 0,15 · abandon 0
   paniers/irrigation, champs de nouvelle partie 6 joueurs, **ancienne
   sauvegarde du format d'origine chargée** avec défauts dérivés, aller-retour
   nouvelle sauvegarde (héros/merveille/Prestige/bâtiments détruits).
+- Lot C : `tests/civarion.test.cjs` **28 PASS, 0 FAIL** (19 lots A/B +
+  9 lot C : constantes, Facile 6 min/merveille, cibles population 150,
+  marché taux/réserve/non-boucle, priorités d'auto-attaque, constructeurs
+  IA sur chantier de muraille, observation limitée, grep anti-triche —
+  aucun bâtiment IA instantané, aucune annonce d'offensive, pas d'âge
+  gratuit — simulation jsdom IA 14 s, état IA relu sur sauvegarde,
+  ancienne sauvegarde sans `marketT` rechargée par l'interface).
+  Rejouabilité : `patch.py → patch_gameplay.py → patch_hud.py →
+  patch_ai.py` depuis `index.orig.html` : OK (ancres uniques).
+  Simulations jsdom accélérées hors dépôt (rAF factice, dt plafonné par
+  le jeu, partie lancée par l'interface, sauvegarde relue) : Facile à
+  350 s de jeu — humain intact (hôtel de ville, 4 unités), IA en période
+  de l'extension payée, chantiers en cours à progression saine ;
+  Normal — IA période de l'extension, 7 maisons, 3 stockages,
+  caserne/archerie/écurie, tours, muraille construite par villageois
+  (11–33 segments selon la civilisation), fermes, marché, relais perses,
+  33–40 unités par IA, humain inactif éliminé vers 457 s, aucune erreur.
 - Non testés : iPhone/Safari réel (dont zones sûres minimap dans les deux
   rotations, double toucher au doigt, tailles tactiles du lot B), fluidité
   6 joueurs à 150 de population, partie complète jusqu'à victoire
-  merveille ou fin Prestige sur appareil, équilibrage ressenti.
+  merveille ou fin Prestige sur appareil, équilibrage ressenti du lot C
+  contre un joueur actif.

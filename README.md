@@ -17,8 +17,15 @@ bouton « ? », file de production au-dessus du bandeau bas, minimap
 agrandie à coins arrondis avec bâtiments ennemis découverts en rouge
 persistant dans le brouillard.
 
-Audit, constantes d'équilibrage et d'interface, tableau des technologies
-et formule Prestige : voir `docs/AUDIT-CIVARION.md`. Tests :
+L'IA joue avec les mêmes règles que vous (coûts, construction par
+villageois, files, population 150, changement de période payé) : la
+difficulté ne change que la qualité et la rapidité de ses décisions.
+En Facile, aucune attaque offensive avant 6 minutes. Vos militaires sans
+ordre attaquent les soldats ennemis d'abord, puis les autres unités, les
+tours et le château, puis les autres bâtiments.
+
+Audit, constantes d'équilibrage, d'interface et d'IA, tableau des
+technologies et formule Prestige : voir `docs/AUDIT-CIVARION.md`. Tests :
 `tests/civarion.test.cjs` (Node + jsdom).
 
 Aperçu jouable de la branche de travail (à jour à chaque lot, sauvegardes

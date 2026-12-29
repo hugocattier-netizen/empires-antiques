@@ -1,4 +1,4 @@
-// Tests lots A et B Civarion — Node, sans navigateur réel.
+// Tests lots A, B et C Civarion — Node, sans navigateur réel.
 // 1) Constantes et score Prestige (script injecté, évalué tel quel).
 // 2) Chaînes affichées du bundle (grep).
 // 3) Harness jsdom : menu, mode Prestige, lancement de partie.
@@ -182,6 +182,125 @@ test("lot B chaînes : icônes, file, minimap, menu pleine page", () => {
   assert.ok(!statik.includes("<header"), "statique sans header");
 });
 
+// --- Lot C : IA à règles égales et comportements d'unités ---
+test("lot C constantes IA/combat regroupées", () => {
+  assert.strictEqual(B.ai.sameRulesAsHuman, true);
+  assert.strictEqual(B.ai.easyNoOffenseBeforeSec, 360);
+  assert.strictEqual(B.ai.difficulty.facile.offenseEarliestSec, 360);
+  assert.strictEqual(B.ai.difficulty.normal.offenseEarliestSec, 300);
+  assert.ok(B.ai.difficulty.normal.defenseFactor > 1, "Normal défense performante");
+  assert.ok(B.ai.difficulty.normal.counterShare < 1, "Normal légèrement adaptatif");
+  assert.deepStrictEqual([...B.combat.neverAttackTypes], ["villager", "priest"]);
+  assert.ok(B.combat.offensiveBuildings.includes("tower"));
+});
+test("lot C Facile : aucune offensive avant 6 min, sauf merveille", () => {
+  const can = sandbox.__cvAiCanOffense;
+  assert.strictEqual(can(0, 0.65, {}), false);
+  assert.strictEqual(can(359, 0.65, {}), false);
+  assert.strictEqual(can(360, 0.65, {}), true);
+  assert.strictEqual(can(120, 0.65, { wonderCountdown: true }), true);
+  assert.strictEqual(can(299, 1, {}), false, "Normal moins agressif au début");
+  assert.strictEqual(can(300, 1, {}), true);
+});
+test("lot C cibles de population jusqu'à 150, sans blocage artificiel", () => {
+  const t = sandbox.__cvAiTargets;
+  assert.ok(t(0, 1, 2).villagers >= 14, "villageois dès le début");
+  assert.ok(t(3, 1.4, 2).total >= 130, "Difficile fin de partie : " + t(3, 1.4, 2).total);
+  assert.ok(t(3, 1.75, 2).total >= 145, "Très difficile proche de 150");
+  for (const diff of [0.65, 1, 1.4, 1.75])
+    for (let p = 0; p < 4; p++)
+      assert.ok(t(p, diff, 6).total <= 150, "jamais au-delà du plafond");
+  assert.ok(t(3, 1, 2).villagers > t(0, 1, 2).villagers, "population croissante");
+  assert.ok(t(3, 1, 2).army > t(0, 1, 2).army, "armée croissante");
+});
+test("lot C marché : mêmes taux, réserve intacte, pas de boucle", () => {
+  const plan = sandbox.__cvMarketPlan;
+  const needs = B.ai.marketNeedsByPeriod[1];
+  // Surplus de nourriture, or sous le besoin : vente de 100 au taux humain.
+  let p = plan({ food: 1500, wood: 500, gold: 100, stone: 250 }, needs, 1, 1, 1);
+  assert.strictEqual(p.action, "sell");
+  assert.strictEqual(p.resource, "food");
+  assert.strictEqual(p.amount, 100);
+  assert.strictEqual(p.gold, 70, "100 -> 70 or au cours 1, comme l'humain");
+  assert.ok(Math.abs(p.rateAfter - 0.94) < 1e-9, "cours baissé de 6 %");
+  // Déficit de bois, or au-dessus de la réserve : achat au prix humain.
+  p = plan({ food: 600, wood: 100, gold: 600, stone: 250 }, needs, 1, 1, 1);
+  assert.strictEqual(p.action, "buy");
+  assert.strictEqual(p.resource, "wood");
+  assert.strictEqual(p.gold, -100, "100 de bois pour 100 or au cours 1");
+  assert.ok(Math.abs(p.rateAfter - 1.05) < 1e-9, "cours haussé de 5 %");
+  // Réserve de sécurité : jamais dépensée ni vendue.
+  assert.strictEqual(plan({ food: 600, wood: 100, gold: 250, stone: 250 }, needs, 1, 1, 1), null,
+    "or = réserve + prix - 50 : pas d'achat");
+  assert.strictEqual(plan({ food: 300, wood: 500, gold: 100, stone: 250 }, needs, 1, 1, 1), null,
+    "pas de surplus au-dessus du besoin : pas de vente");
+  // Pas de boucle : vendre puis racheter au nouveau cours perd de l'or.
+  const sell = plan({ food: 1500, wood: 500, gold: 100, stone: 250 }, needs, 1, 1, 1);
+  const buyBackPrice = Math.round(100 / sell.rateAfter);
+  assert.ok(buyBackPrice > sell.gold, "aller-retour non rentable");
+});
+test("lot C priorités d'auto-attaque 1 soldats, 2 unités, 3 tours, 4 bâtiments", () => {
+  const pick = sandbox.__cvPickAutoTarget;
+  const u = (type, dist) => ({ ent: { kind: "unit", type, hp: 50 }, dist });
+  const b = (type, dist) => ({ ent: { kind: "building", type, hp: 500 }, dist });
+  assert.strictEqual(pick([b("house", 1), b("tower", 2), u("villager", 3), u("archer", 5)], 6.2).type,
+    "archer", "soldat d'abord même plus loin");
+  assert.strictEqual(pick([b("house", 1), b("tower", 2), u("cart", 4)], 6.2).type,
+    "cart", "autre unité avant tour");
+  assert.strictEqual(pick([b("house", 1), b("castle", 3)], 6.2).type,
+    "castle", "bâtiment offensif avant autre bâtiment");
+  assert.strictEqual(pick([b("house", 1)], 6.2).type, "house");
+  assert.strictEqual(pick([u("archer", 9)], 6.2), null, "hors rayon : pas de poursuite lointaine");
+  assert.strictEqual(sandbox.__cvTargetPriority({ kind: "unit", type: "priest", hp: 10 }), 2);
+});
+test("lot C constructeurs IA : villageois envoyés sur le chantier", () => {
+  const wall = { id: 99, kind: "building", type: "wall", team: 1, x: 20, y: 20, hp: 74, built: false };
+  const game = { ents: [
+    wall,
+    { id: 1, kind: "unit", type: "villager", team: 1, x: 19, y: 20, hp: 40, state: "idle" },
+    { id: 2, kind: "unit", type: "villager", team: 1, x: 10, y: 10, hp: 40, state: "gather" },
+    { id: 3, kind: "unit", type: "villager", team: 1, x: 19, y: 19, hp: 40, state: "farm" },
+    { id: 4, kind: "unit", type: "villager", team: 1, x: 19, y: 21, hp: 40, state: "build", targetId: 55 },
+    { id: 5, kind: "unit", type: "swordsman", team: 1, x: 19, y: 20, hp: 90, state: "idle" },
+  ] };
+  const n = sandbox.__cvAiAssignBuilders(game, 1, wall, 2);
+  assert.strictEqual(n, 2, "deux villageois envoyés");
+  assert.strictEqual(game.ents[1].state, "build");
+  assert.strictEqual(game.ents[1].targetId, 99);
+  assert.strictEqual(game.ents[2].state, "build", "récolteur proche mobilisé ensuite");
+  assert.strictEqual(game.ents[3].state, "farm", "fermier non détourné");
+  assert.strictEqual(game.ents[4].targetId, 55, "déjà en construction : inchangé");
+  assert.strictEqual(sandbox.__cvAiAssignBuilders(game, 1, wall, 2), 0, "quota déjà atteint");
+});
+test("lot C observation limitée de la composition ennemie", () => {
+  const game = { ents: [
+    { id: 1, kind: "unit", type: "scout", team: 1, x: 10, y: 10, hp: 50 },
+    { id: 2, kind: "building", type: "tc", team: 1, x: 8, y: 8, hp: 1000 },
+  ] };
+  assert.strictEqual(sandbox.__cvAiObserved(game, 1, { kind: "unit", x: 15, y: 10, hp: 50 }), true);
+  assert.strictEqual(sandbox.__cvAiObserved(game, 1, { kind: "unit", x: 60, y: 60, hp: 50 }), false,
+    "armée ennemie lointaine non comptée");
+});
+test("lot C chaînes : aucune triche IA, aucune annonce d'offensive", () => {
+  // Aucun bâtiment IA instantané : tous les Tr(...,1,...) sont en chantier.
+  for (const w of ['Tr(y,1,w.x,w.y,!0)', 'Tr(y,1,In.x,In.y,!0)', 'Tr(y,1,_n,T,!0)',
+                   'Tr(On,1,T.x,T.y,!0)', 'Tr("tower",1,T,on,!0)',
+                   'Tr("deposit",1,On,Ln,!0)', 'Tr("house",1,h,y,!0)',
+                   'Tr("port",1,S.x,S.y,!0)'])
+    assert.strictEqual(html.split(w).length - 1, 0, w);
+  for (const w of ["__cvAiAssignBuilders", "__cvAiCanOffense", "__cvMarketPlan",
+                   "__cvPickAutoTarget", "periodEarliestSec",
+                   "Aucune attaque offensive avant 6 minutes",
+                   "IA à règles égales"])
+    assert.ok(html.includes(w), w);
+  // Plus d'annonce de vague/offensive.
+  for (const w of ["marche sur votre cité", "approche de votre île", "vagues groupées"])
+    assert.strictEqual(html.split(w).length - 1, 0, w);
+  // Période IA payée en file, pas accordée gratuitement.
+  assert.ok(html.includes('cvTc.queue.push({type:"age",t:gv,total:gv})'), "file période IA");
+  assert.strictEqual(html.split("Q.age[1]=q").length - 1, 0, "pas d'âge gratuit");
+});
+
 // --- 3 + 4. jsdom + ancienne sauvegarde ---
 (async () => {
   const { JSDOM } = require("jsdom");
@@ -278,6 +397,14 @@ test("lot B chaînes : icônes, file, minimap, menu pleine page", () => {
     assert.ok(d.querySelectorAll("canvas").length >= 1, "canvas de jeu");
     assert.deepStrictEqual(errors, []);
   });
+  await atest("jsdom lot C simulation IA en partie (14 s réelles)", async () => {
+    // L'IA décide, produit et construit en chantier pendant que la partie
+    // tourne : aucune erreur, HUD toujours présent. L'état fin (chantiers,
+    // villageois constructeurs) est vérifié sur la sauvegarde ci-dessous.
+    await sleep(14000);
+    assert.ok(d.querySelector("footer"), "partie toujours en cours");
+    assert.deepStrictEqual(errors, []);
+  });
   await atest("jsdom lot B HUD -5%, minimap, inactifs, file, dégâts", async () => {
     const foot = d.querySelector("footer");
     assert.ok(foot, "bandeau bas en partie");
@@ -344,12 +471,30 @@ test("lot B chaînes : icônes, file, minimap, menu pleine page", () => {
       .sort((a, b) => a.value.idx - b.value.idx);
     assert.ok(chunks.length >= 1, "morceaux de sauvegarde");
     const data = JSON.parse(chunks.map((r) => r.value.part).join(""));
+    // État IA après simulation : elle a bâti (chantier ou terminé, jamais
+    // instantané à progression partielle) et ses villageois travaillent.
+    const aiBuildings = data.ents.filter((e) => e[0] === 0 && e[3] === 1);
+    const aiUnits = data.ents.filter((e) => e[0] === 1 && e[3] === 1);
+    assert.ok(aiBuildings.length >= 2, "IA : hôtel de ville + au moins un bâtiment en cours/terminé");
+    for (const b of aiBuildings)
+      assert.ok(b[8] === 0 || b[9] >= 100,
+        "bâtiment IA terminé seulement à progression 100 % (pas d'instantané)");
+    assert.ok(aiUnits.length >= 3, "IA : villageois présents");
+    assert.ok(aiUnits.some((u) => [6, 7, 11, 12].includes(u[8])),
+      "IA : au moins un villageois en récolte/retour/construction");
+    assert.ok(Array.isArray(data.ai) && data.ai[1].length === 6,
+      "minuteurs IA sauvegardés avec marketT (lot C)");
     delete data.heroUsed;
     delete data.wonderDestroyedBuilt;
     delete data.prestige;
+    // Format d'avant le lot C : minuteurs IA sans marketT (5 valeurs).
+    if (Array.isArray(data.ai)) data.ai = data.ai.map((a) => a.slice(0, 5));
     if (Array.isArray(data.stats))
       data.stats = data.stats.map((s) => Array.isArray(s) ? s.slice(0, 11) : s);
-    const text = JSON.stringify(data);
+    let text = JSON.stringify(data);
+    // Même nombre de morceaux qu'à l'origine (espaces finaux ignorés par JSON).
+    if (text.length <= (chunks.length - 1) * 8000)
+      text += " ".repeat((chunks.length - 1) * 8000 + 1 - text.length);
     const parts = [];
     for (let i = 0; i < text.length; i += 8000) parts.push(text.slice(i, i + 8000));
     assert.strictEqual(parts.length, chunks.length, "même nombre de morceaux");
