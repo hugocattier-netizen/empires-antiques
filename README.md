@@ -17,6 +17,12 @@ bouton « ? », file de production au-dessus du bandeau bas, minimap
 agrandie à coins arrondis avec bâtiments ennemis découverts en rouge
 persistant dans le brouillard.
 
+Portes de muraille aimantées sur vos segments (construits ou fondations,
+orientation automatique, aperçu vert/rouge ; porte seule : orientation
+choisie ou déduite des murs voisins), annulation de file remboursée
+exactement au prix payé, et toucher simple sur un bâtiment terminé =
+sélection, même villageois déjà sélectionné.
+
 L'IA joue avec les mêmes règles que vous (coûts, construction par
 villageois, files, population 150, changement de période payé) : la
 difficulté ne change que la qualité et la rapidité de ses décisions.
@@ -24,7 +30,7 @@ En Facile, aucune attaque offensive avant 6 minutes. Vos militaires sans
 ordre attaquent les soldats ennemis d'abord, puis les autres unités, les
 tours et le château, puis les autres bâtiments.
 
-Audit, constantes d'équilibrage, d'interface et d'IA, tableau des
+Audit, constantes d'équilibrage, d'interface, d'IA et de correctifs, tableau des
 technologies et formule Prestige : voir `docs/AUDIT-CIVARION.md`. Tests :
 `tests/civarion.test.cjs` (Node + jsdom).
 

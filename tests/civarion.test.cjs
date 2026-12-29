@@ -1,4 +1,4 @@
-// Tests lots A, B et C Civarion — Node, sans navigateur réel.
+// Tests lots A, B, C et D Civarion — Node, sans navigateur réel.
 // 1) Constantes et score Prestige (script injecté, évalué tel quel).
 // 2) Chaînes affichées du bundle (grep).
 // 3) Harness jsdom : menu, mode Prestige, lancement de partie.
@@ -297,8 +297,120 @@ test("lot C chaînes : aucune triche IA, aucune annonce d'offensive", () => {
   for (const w of ["marche sur votre cité", "approche de votre île", "vagues groupées"])
     assert.strictEqual(html.split(w).length - 1, 0, w);
   // Période IA payée en file, pas accordée gratuitement.
-  assert.ok(html.includes('cvTc.queue.push({type:"age",t:gv,total:gv})'), "file période IA");
+  assert.ok(html.includes('cvTc.queue.push({type:"age",t:gv,total:gv,paidCost:__cvExactCost(cvCost)})'), "file période IA payée, prix stocké");
   assert.strictEqual(html.split("Q.age[1]=q").length - 1, 0, "pas d'âge gratuit");
+});
+
+test("lot D constantes correctifs regroupées", () => {
+  assert.strictEqual(B.bugs.gateSnapRadiusCells, 0.9);
+  assert.strictEqual(B.bugs.gateReplaceBuiltWall, true);
+  assert.strictEqual(B.bugs.gateReplaceWallFoundation, true);
+  assert.strictEqual(B.bugs.gateOrientationAuto, true);
+  assert.strictEqual(B.bugs.gateOrientationManual, true);
+  assert.strictEqual(B.bugs.queueRefundFactor, 1);
+  assert.strictEqual(B.bugs.queueRefundExactPaid, true);
+  assert.strictEqual(B.bugs.tapSelectOwnFinishedBuilding, true);
+});
+test("lot D porte : aimantation segment construit ou fondation, pas à côté", () => {
+  const snap = sandbox.__cvGateSnap;
+  const wall = (x, y, built, team = 0) =>
+    ({ id: x * 100 + y, kind: "building", type: "wall", team, x, y, hp: 100, built });
+  const ents = [wall(10, 10, true), wall(11, 10, false), wall(20, 20, true, 1)];
+  // Toucher décalé dans la case voisine, près du segment construit : aimanté.
+  assert.strictEqual(snap(ents, 0, 11.2, 10.5).x, 11); // fondation la plus proche
+  assert.strictEqual(snap([wall(10, 10, true)], 0, 11.2, 10.5).x, 10);
+  assert.strictEqual(snap([wall(10, 10, true)], 0, 10.9, 11.2).x, 10); // diagonale décalée
+  // Centre de la case voisine : porte seule, pas d'aimantation forcée.
+  assert.strictEqual(snap([wall(10, 10, true)], 0, 11.5, 10.5), null);
+  assert.strictEqual(snap([wall(10, 10, true)], 0, 10.5, 12.5), null);
+  // Mur ennemi ou détruit : jamais aimanté.
+  assert.strictEqual(snap(ents, 0, 20.5, 20.5), null);
+  assert.strictEqual(snap([{ ...wall(10, 10, true), hp: 0 }], 0, 10.5, 10.5), null);
+});
+test("lot D porte : orientation auto dans l'axe du mur, 2 orientations + coin", () => {
+  const orient = sandbox.__cvGateOrientation;
+  const wall = (x, y, team = 0) =>
+    ({ kind: "building", type: "wall", team, x, y, hp: 100, built: true });
+  const ally = (t) => t === 0 || t === 2;
+  // Mur le long de x : porte axe X ; mur le long de y : axe Y.
+  assert.strictEqual(orient([wall(9, 10), wall(11, 10)], ally, 10, 10, null, true), "x");
+  assert.strictEqual(orient([wall(10, 9), wall(10, 11)], ally, 10, 10, null, true), "y");
+  // Bout de mur : un seul voisin suffit.
+  assert.strictEqual(orient([wall(11, 10)], ally, 10, 10, null, true), "x");
+  assert.strictEqual(orient([wall(10, 11)], ally, 10, 10, null, true), "y");
+  // Coin : le prolongement à 2 cases départage.
+  assert.strictEqual(orient([wall(11, 10), wall(12, 10), wall(10, 11)], ally, 10, 10, null, true), "x");
+  assert.strictEqual(orient([wall(11, 10), wall(10, 11), wall(10, 12)], ally, 10, 10, null, true), "y");
+  // Porte seule : choix du joueur, sinon déduction des murs voisins.
+  assert.strictEqual(orient([], ally, 10, 10, "y", false), "y");
+  assert.strictEqual(orient([wall(10, 9), wall(10, 11)], ally, 10, 10, null, false), "y");
+  // Sur un segment aimanté, l'axe du mur prime sur le choix manuel.
+  assert.strictEqual(orient([wall(9, 10), wall(11, 10)], ally, 10, 10, "y", true), "x");
+  // Murs ennemis ignorés, murs alliés comptés.
+  assert.strictEqual(orient([wall(10, 9, 1), wall(10, 11, 1)], ally, 10, 10, null, false), "x");
+  assert.strictEqual(orient([wall(10, 9, 2), wall(10, 11, 2)], ally, 10, 10, null, false), "y");
+});
+test("lot D remboursement file : produire-annuler 20 fois, zéro ressource créée", () => {
+  const refund = sandbox.__cvQueueRefund;
+  // Exploit d'origine : techno mise en file avant Sparte (facteur 1),
+  // annulée après choix de Sparte (facteur 1,1) : le recalcul créait +10 %.
+  const res = { food: 1000, wood: 1000, gold: 1000, stone: 1000 };
+  const start = { ...res };
+  for (let i = 0; i < 20; i++) {
+    const paid = { food: 137, gold: 61 }; // prix payé, arrondis compris
+    for (const r in paid) res[r] -= paid[r];
+    // Prix recalculé au moment de l'annulation : +10 %, période changée…
+    const recomputed = { food: Math.round(137 * 1.1), gold: Math.round(61 * 1.1) };
+    const back = refund(paid, recomputed);
+    assert.deepStrictEqual({ ...back }, paid, "exactement le prix payé");
+    for (const r in back) res[r] += back[r];
+  }
+  assert.deepStrictEqual(res, start, "aucune ressource créée en 20 cycles");
+  // Population pleine (waitPop) : même remboursement exact.
+  assert.deepStrictEqual({ ...refund({ food: 50 }, { food: 55 }) }, { food: 50 });
+  // Jamais plus que payé, arrondis vers le bas, valeurs négatives ignorées.
+  assert.deepStrictEqual({ ...refund({ food: 50.9, gold: -5 }, null) }, { food: 50 });
+  // Ancienne sauvegarde sans prix stocké : repli sur le prix recalculé.
+  assert.deepStrictEqual({ ...refund(undefined, { wood: 60 }) }, { wood: 60 });
+  assert.deepStrictEqual({ ...refund(null, null) }, {});
+});
+test("lot D démolition chantier : part du prix payé, jamais plus", () => {
+  const demo = sandbox.__cvDemolitionRefund;
+  assert.deepStrictEqual({ ...demo({ stone: 90 }, { stone: 110 }, 0) }, { stone: 45 });
+  assert.deepStrictEqual({ ...demo({ stone: 90 }, { stone: 110 }, 0.5) }, { stone: 22 });
+  assert.deepStrictEqual({ ...demo({ wood: 4 }, { stone: 12 }, 0.9) }, {});
+  assert.deepStrictEqual({ ...demo(undefined, { wood: 60 }, 0) }, { wood: 30 });
+});
+test("lot D sélection : bâtiment propre terminé prioritaire au toucher", () => {
+  const tap = sandbox.__cvTapBuilding;
+  const villager = { id: 1, kind: "unit", type: "villager", team: 0, hp: 30 };
+  const tc = { id: 2, kind: "building", type: "tc", team: 0, hp: 500, maxHp: 1000, built: true };
+  const farm = { id: 3, kind: "building", type: "farm", team: 0, hp: 100, built: true, amount: 0 };
+  const chantier = { id: 4, kind: "building", type: "barracks", team: 0, hp: 50, built: false };
+  const enemy = { id: 5, kind: "building", type: "tc", team: 1, hp: 500, built: true };
+  // Villageois classé devant, hôtel de ville endommagé : sélection du bâtiment.
+  assert.strictEqual(tap([villager, tc], 0).id, 2);
+  assert.strictEqual(tap([villager, farm], 0).id, 3);
+  // Chantier ou bâtiment ennemi : pas de sélection forcée (ordres conservés).
+  assert.strictEqual(tap([villager, chantier], 0), null);
+  assert.strictEqual(tap([enemy], 0), null);
+  assert.strictEqual(tap([villager], 0), null);
+  assert.strictEqual(tap([], 0), null);
+});
+test("lot D chaînes : aimantation, orientation, prix payé, sélection", () => {
+  for (const w of ["__cvGateSnap", "__cvGateOrientation", "__cvQueueRefund",
+                   "__cvDemolitionRefund", "__cvTapBuilding", "gateOrient",
+                   "Orientation :", "aimanté", "exactement le prix payé",
+                   "paidCost:__cvExactCost"])
+    assert.ok(html.includes(w), w);
+  // Plus d'ordre implicite au toucher : ni ressemis, ni réparation de
+  // bâtiment terminé, ni recalcul du remboursement au prix du moment.
+  assert.strictEqual(html.split("E8(S)").length - 1, 0, "ressemis implicite retiré");
+  assert.strictEqual(html.split("(!S.built||S.hp<S.maxHp)").length - 1, 0,
+    "réparation implicite retirée");
+  assert.ok(html.includes("let G=__cvQueueRefund(q.paidCost,"), "annulation exacte");
+  // Pathfinding porte : alliés seulement (navGateMap + Wl), inchangé.
+  assert.ok(html.includes("o.type===\"gate\"&&o.built"), "porte construite en nav");
 });
 
 // --- 3 + 4. jsdom + ancienne sauvegarde ---
@@ -450,6 +562,37 @@ test("lot C chaînes : aucune triche IA, aucune annonce d'offensive", () => {
       .length, 0, "file annulée");
     assert.deepStrictEqual(errors, []);
   });
+  await atest("jsdom lot D porte : bouton orientation pendant la pose", async () => {
+    const idle = [...d.querySelectorAll("button")]
+      .find((b) => b.textContent.includes("Inactif"));
+    idle.click();
+    await sleep(700);
+    const gate = [...d.querySelectorAll("button")]
+      .find((b) => (b.getAttribute("aria-label") || "").startsWith("Porte"));
+    assert.ok(gate, "bouton Porte du villageois");
+    assert.ok((gate.getAttribute("aria-label") || "").includes("🪵45"),
+      "coût porte en bois en période primaire");
+    gate.click();
+    await sleep(700);
+    const orient = [...d.querySelectorAll("button")]
+      .find((b) => b.textContent.includes("Orientation"));
+    assert.ok(orient, "bouton orientation pendant la pose");
+    assert.ok(orient.textContent.includes("auto"), "orientation auto par défaut");
+    orient.click();
+    await sleep(500);
+    const orient2 = [...d.querySelectorAll("button")]
+      .find((b) => b.textContent.includes("Orientation"));
+    assert.ok(orient2.textContent.includes("axe X"), "orientation choisie axe X");
+    const cancel = [...d.querySelectorAll("button")]
+      .find((b) => b.textContent.trim() === "✕ Annuler");
+    assert.ok(cancel, "annulation de la pose");
+    cancel.click();
+    await sleep(500);
+    assert.strictEqual([...d.querySelectorAll("button")]
+      .filter((b) => b.textContent.includes("Orientation")).length, 0,
+      "pose annulée, bouton orientation retiré");
+    assert.deepStrictEqual(errors, []);
+  });
   await atest("jsdom lot B menu paramètres pleine page + ancienne sauvegarde", async () => {
     const menu = [...d.querySelectorAll("button")]
       .find((b) => b.textContent.includes("☰ Menu"));
@@ -484,6 +627,9 @@ test("lot C chaînes : aucune triche IA, aucune annonce d'offensive", () => {
       "IA : au moins un villageois en récolte/retour/construction");
     assert.ok(Array.isArray(data.ai) && data.ai[1].length === 6,
       "minuteurs IA sauvegardés avec marketT (lot C)");
+    // Format d'avant le lot D : éléments de file sans prix payé (5 valeurs).
+    for (const e of data.ents) if (e[0] === 0 && Array.isArray(e[11]))
+      e[11] = e[11].map((q) => q.slice(0, 5));
     delete data.heroUsed;
     delete data.wonderDestroyedBuilt;
     delete data.prestige;

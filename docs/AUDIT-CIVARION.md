@@ -1,8 +1,8 @@
-# Civarion — audit, lot A (équilibrage), lot B (HUD/menu/minimap), lot C (IA/comportements)
+# Civarion — audit, lots A (équilibrage), B (HUD/menu/minimap), C (IA/comportements), D (correctifs portes/file/sélection)
 
 Base : `main` actuel uniquement (PR 1 à 8 ouvertes, non fusionnées, ignorées).
 Jeu : un seul `index.html` — shim sauvegardes localStorage, script plein écran,
-bundle React minifié (~630 Ko). Les lots A et B sont branchés par patchs d'ancres
+bundle React minifié (~630 Ko). Les lots A à D sont branchés par patchs d'ancres
 uniques vérifiées sur le bundle minifié (échec explicite si ancre absente),
 plus un objet de constantes injecté `CIVARION_BALANCE` (script avant le
 bundle, avec fonctions pures `__cv*`). Identifiants internes inchangés
@@ -376,6 +376,90 @@ contre-composition, réactivité défensive, agressivité.
   ci-dessus. Lot D : à venir sur la même branche.
 
 
+## Lot D — correctifs portes, remboursement de file, sélection (fait / partiel / non fait)
+
+### Audit des trois bugs (avant lot D)
+- **Porte posée à côté / mauvais sens** : la pose exigeait le toucher exact
+  sur la case d'un mur *construit* (`jQ`) ; un doigt décalé posait une porte
+  seule dans la case voisine au prix plein, une fondation de mur était
+  refusée, et l'orientation (`pQ`) ne comptait que les voisins orthogonaux
+  immédiats (coin ou bout de mur : mauvais axe possible). Aperçu vert/rouge
+  existant mais sur la case touchée, pas sur le segment visé.
+- **Remboursement de file +10 %** : l'annulation (`m2`) recalculait le prix
+  au moment de l'annulation au lieu du prix payé. Exemple : technologie mise
+  en file avant le choix de Sparte (facteur 1), annulée après (facteur 1,1)
+  = +10 % de ressources créées, répétable. Même famille : démolition d'un
+  chantier remboursée au prix de la période courante (mur/porte/tour).
+- **Sélection de l'hôtel de ville** : toucher un bâtiment propre terminé
+  avec un villageois sélectionné déclenchait des ordres implicites —
+  réparation si endommagé, récolte/ressemis sur une ferme — au lieu de
+  sélectionner ; une unité classée devant le bâtiment pouvait aussi gagner
+  le toucher, et le re-toucher cyclait vers une autre entité.
+
+### Fait
+- **Aimantation porte** : viser à moins de 0,9 case du centre d'un segment
+  de muraille propre (construit **ou fondation**) aimante la porte dessus :
+  segment remplacé proprement (constructeurs du segment repris sur la
+  porte, progression de fondation reprise à moitié, sélection et
+  pathfinding invalidés), prix réduit existant, orientation automatique
+  dans l'axe du mur. Le centre d'une case voisine (1 case) n'aimante pas :
+  une porte seule franchement à côté d'un mur reste possible.
+- **Orientation** : déduite des murs/portes alliés voisins (orthogonaux
+  poids 3, prolongement à 2 cases poids 1 pour les coins) — testée dans
+  les 2 orientations, en bout de mur et en coin. Porte seule : bouton
+  « ↔ Orientation : auto / axe X / axe Y » pendant la pose, choix du joueur
+  ou déduction des murs voisins ; sur un segment aimanté, l'axe du mur
+  prime toujours.
+- **Aperçu avant validation** : même aimantation que la pose, vert si
+  valide (aimantée ou terrain libre), rouge si impossible, texte avec prix,
+  segment visé et axe ; visible pendant que le doigt vise, validation au
+  relâcher (inchangé).
+- **Alliés / ennemis / pathfinding** : inchangés et vérifiés dans le code —
+  porte construite franchissable par le propriétaire et ses alliés
+  (`navGateMap` + `Wl`), fermée aux ennemis ; porte en chantier bloquante
+  pour tous ; remplacement de segment invalide le cache de navigation.
+- **Remboursement de file exact** : le prix payé est stocké dans chaque
+  élément de file à la mise en file (unités, technologies, changement de
+  période, joueur et IA) et sauvegardé (6e valeur, anciennes sauvegardes
+  sans elle relues avec repli recalculé). Annuler rembourse exactement ce
+  prix, jamais plus, arrondis et population pleine (`waitPop`) compris.
+  Test produire-annuler 20 fois avec prix recalculé +10 % : zéro ressource
+  créée. Démolition d'un chantier : part du prix payé, arrondi vers le bas.
+- **Sélection au toucher simple** : un bâtiment propre terminé sous le
+  doigt est sélectionné, même si un villageois est déjà sélectionné et même
+  si une unité est classée devant — hôtel de ville et tous bâtiments
+  terminés, ferme et bâtiment endommagé compris. Exceptions conservées :
+  modes explicites (pose de bâtiment, ordre en cours type
+  Déplacer/Récolter/Attaquer, choix du dépôt, point de ralliement) et
+  chantiers (toucher avec villageois = reprendre la construction,
+  re-toucher = sélectionner). Réparation, récolte et ressemis passent par
+  les boutons explicites du panneau.
+- Lots A, B et C préservés, anciennes sauvegardes chargeables (files sans
+  prix payé testées), identifiants inchangés, ni publicité, ni monnaie, ni
+  multijoueur.
+
+### Partiel / limites honnêtes
+- **Non testé sur iPhone/Safari réel** : aimantation et aperçu au doigt,
+  bouton Orientation, sélection de l'hôtel de ville en partie réelle —
+  vérifiés en fonctions pures, par ancres et en jsdom (bouton Orientation),
+  pas sur appareil. Le lien d'aperçu de la PR sert à ce test.
+- **Rayon d'aimantation 0,9 case** : compromis — un toucher très décalé
+  (centre de la case voisine) pose volontairement une porte seule ; un
+  toucher près de la bordure aimante. À ajuster après essai sur téléphone.
+- **Sélection prioritaire** : toucher le sprite d'un bâtiment propre
+  terminé le sélectionne même si une ressource ou un ennemi est derrière ;
+  l'ordre se donne en touchant hors du bâtiment ou via un mode explicite.
+- **Ancienne sauvegarde, file en cours** : sans prix payé stocké, le
+  remboursement retombe sur le prix recalculé (comportement d'origine pour
+  ces seuls éléments) ; tout élément mis en file après le lot D est exact.
+- Prix réduit de porte inchangé (60 % de réutilisation sur la ressource
+  principale ; à l'Apogée, l'or du coût plein n'est pas facturé sur un mur,
+  comme avant le lot D).
+
+### Non fait
+- Rien du lot D n'est laissé non fait dans le code, hors limites ci-dessus.
+
+
 ## Constantes `CIVARION_BALANCE`
 
 Injectées avant le bundle, lisibles dans `index.html` et listées ici :
@@ -417,6 +501,16 @@ Normal 2,4/0,12/0,15/0,8/0,75/2/2/360/0,65/1,5/300/115/4/0,65/30 ;
 Difficile 1,8/0,04/0,06/1/1/2/3/240/0,85/2/210/90/5/0,8/22 ;
 Très difficile 1,4/0/0,02/1,15/1,15/3/4/150/1/2,5/150/70/6/0,9/16),
 `combat{soldierTypes,civilianTypes,offensiveBuildings:[tower,castle],neverAttackTypes:[villager,priest],retaliatePriorityRadius:6.2}`.
+Lot D, regroupées dans `CIVARION_BALANCE.bugs` :
+`gateSnapRadiusCells:0.9`, `gateReplaceBuiltWall:true`,
+`gateReplaceWallFoundation:true`, `gateFoundationProgressCarry:0.5`,
+`gateOrientationAuto:true`, `gateOrientationManual:true`,
+`gateAllyPass:true`, `queueRefundFactor:1`,
+`queueRefundExactPaid:true`, `demolitionRefundFactor:0.5`,
+`tapSelectOwnFinishedBuilding:true`.
+Fonctions pures lot D : `__cvGateSnap`, `__cvGateOrientation`,
+`__cvExactCost`, `__cvQueueRefund`, `__cvDemolitionRefund`,
+`__cvTapBuilding`.
 Fonctions pures lot C : `__cvAiDifficulty`, `__cvAiDifficultyKey`,
 `__cvAiTargets`, `__cvAiCanOffense`, `__cvAiOffenseInterval`,
 `__cvMarketPlan`, `__cvTargetPriority`, `__cvPickAutoTarget`,
@@ -519,8 +613,21 @@ résultat   : victoire 1 · défaite 0,15 · abandon 0
   caserne/archerie/écurie, tours, muraille construite par villageois
   (11–33 segments selon la civilisation), fermes, marché, relais perses,
   33–40 unités par IA, humain inactif éliminé vers 457 s, aucune erreur.
+- Lot D : `tests/civarion.test.cjs` **36 PASS, 0 FAIL** (28 lots A/B/C +
+  8 lot D : constantes `bugs`, aimantation segment construit/fondation/
+  pas à côté/ennemi, orientation 2 axes + bout de mur + coin + manuel +
+  aimanté prioritaire, produire-annuler 20 fois zéro ressource créée
+  (prix recalculé +10 %, population pleine, arrondis), démolition jamais
+  plus que payé, sélection bâtiment terminé prioritaire (hôtel de ville
+  endommagé, ferme, chantier/ennemi exclus), chaînes anti-régression,
+  jsdom bouton Orientation auto → axe X → annulation, ancienne
+  sauvegarde réécrite sans prix payé de file puis rechargée).
+  Rejouabilité : `patch.py → patch_gameplay.py → patch_hud.py →
+  patch_ai.py → patch_bugs.py` depuis `index.orig.html` : OK (ancres
+  uniques). Syntaxe : `node --check` sur les 4 scripts extraits : OK.
 - Non testés : iPhone/Safari réel (dont zones sûres minimap dans les deux
   rotations, double toucher au doigt, tailles tactiles du lot B), fluidité
   6 joueurs à 150 de population, partie complète jusqu'à victoire
   merveille ou fin Prestige sur appareil, équilibrage ressenti du lot C
-  contre un joueur actif.
+  contre un joueur actif, aimantation/orientation de porte et sélection
+  de bâtiment au doigt en partie réelle (lot D).
