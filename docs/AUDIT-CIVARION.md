@@ -1,8 +1,8 @@
-# Civarion — audit et lot A (équilibrage, HUD, IA)
+# Civarion — audit, lot A (équilibrage) et lot B (HUD/menu/minimap)
 
 Base : `main` actuel uniquement (PR 1 à 8 ouvertes, non fusionnées, ignorées).
 Jeu : un seul `index.html` — shim sauvegardes localStorage, script plein écran,
-bundle React minifié (~630 Ko). Le lot A est branché par patchs d'ancres
+bundle React minifié (~630 Ko). Les lots A et B sont branchés par patchs d'ancres
 uniques vérifiées sur le bundle minifié (échec explicite si ancre absente),
 plus un objet de constantes injecté `CIVARION_BALANCE` (script avant le
 bundle, avec fonctions pures `__cv*`). Identifiants internes inchangés
@@ -154,8 +154,85 @@ bundle, avec fonctions pures `__cv*`). Identifiants internes inchangés
   test visuel iPhone).
 
 ### Non fait
-- Rien du lot A n'est laissé non fait dans le code. Lots B, C, D : à venir
+- Rien du lot A n'est laissé non fait dans le code. Lots C et D : à venir
   sur la même branche (voir description de la PR).
+
+## Lot B — HUD, menu, minimap (fait / partiel / non fait)
+
+### Fait
+- **Menu initial pleine page** : ni barre du haut ni bandeau horizontal bas
+  du HUD pendant le menu initial ; menu et menu/paramètres (pause,
+  enregistrement, chargement, diplomatie, aide) en pleine page sur fond
+  opaque. Le HTML statique pré-rendu ne contient plus ni barre du haut ni
+  bandeau bas, et ses cases civilisations sont déjà en forme courte.
+- **Civilisations** : cases réduites au nom et à l'unité spéciale (bonus et
+  doctrine retirés des cases). Bouton « ? » en haut à droite de chaque case,
+  hors du bouton de sélection (toucher « ? » ne sélectionne pas) : fiche en
+  grand avec bonus, doctrine complète (Athènes/Sparte pour les Grecs),
+  unité/bâtiment uniques, héros divin (nom, capacité, prix, unicité) et
+  merveille (nom, coût, 10 minutes). Fermeture par « ✕ » en haut à droite,
+  bouton « ✕ Fermer » en bas, ou toucher hors de la fiche.
+- **Bandeau bas -5 %** : 148 → 141 px (`ui.hudBottomHeightPx`, facteur
+  0,95), rangées de boutons 40 → 38 px, tuiles 54 → 52 px (marché
+  52 → 50 px), tailles de texte inchangées.
+- **File de production** : déplacée au-dessus du nom du bâtiment et
+  au-dessus du bandeau bas, visible dès la sélection sans défilement
+  (l'ancienne file dans le panneau d'infos est masquée). Vignettes 48 px
+  avec image de chaque unité (ou icône technologie/période), barre de
+  progression et secondes restantes pour l'élément en cours, badge
+  population en attente, annulation au toucher avec remboursement.
+- **Infos dégâts** : unité sélectionnée = dégâts affichés (base × période ×
+  technologies/héros) et portée si tir à distance ; guérisseur = soins
+  automatiques, n'attaque pas. Tour de guet et château = dégâts + portée
+  (technologies incluses ; château : cibles, bonus de garnison, huile
+  bouillante si recherchée).
+- **Icônes ressources cohérentes** : mêmes symboles en HUD haut, ligne des
+  villageois affectés, coûts de construction, production, technologies
+  (boutons et fiches) et marché — épi ambre (nourriture), arbre vert
+  (bois), pièce dorée SVG (or, jamais argentée), blocs gris (pierre, jamais
+  marron). En texte brut (messages, titres) : jetons 🟡 et 🪨 ; les anciens
+  jetons pièce argentée et brique marron ont disparu du fichier (grep = 0).
+- **Villageois inactifs** : toucher simple = suivant actuel (cycle) ;
+  double toucher (≤ 350 ms) = tous les inactifs sélectionnés, nombre
+  affiché dans le message et dans le panneau (« 3 unités »), badge du
+  bouton inchangé.
+- **Minimap** : 320×172 → 360×194 px (canvas 720×388), coins arrondis
+  (18 px, découpe canvas), fond transparent (plus de rectangle noir),
+  contour net en losange de la forme de la carte (liseré sombre + doré),
+  dépasse au-dessus du bandeau bas, marge droite 24 px / basse 10 px dans
+  la scène (zones sûres iPhone gérées par l'enveloppe `game-shell` dans
+  les deux rotations, scène pivotée comprise). Bâtiments ennemis découverts
+  en rouge, dernière position persistante dans le brouillard jusqu'à
+  revérification sur place (mémoire `cvSeenEnemyBuildings`, fonction pure
+  `__cvUpdateSeenEnemyBuildings`). Baies/nourriture en rose `#ff5da2`,
+  distinct des ressources et des couleurs de joueurs ; animaux en brun.
+  Merveille visible dès le chantier (lot A, conservé). Toucher-glisser =
+  caméra avec capture du pointeur, sans conflit avec le bandeau.
+- Lot A intégralement préservé (Civarion, périodes, hôtel de ville, héros,
+  merveille, Prestige, population 150, constantes), anciennes sauvegardes
+  chargeables (testé en réécrivant une sauvegarde au format d'origine),
+  identifiants inchangés, ni publicité, ni monnaie, ni multijoueur.
+
+### Partiel / limites honnêtes
+- **Non testé sur iPhone/Safari réel** : zones sûres dans les deux
+  rotations, taille tactile réelle du bandeau réduit et de la minimap,
+  double toucher au doigt, fiche civilisation et file au-dessus du
+  bandeau sont vérifiés en jsdom (DOM, styles, clics) et par constantes,
+  pas sur appareil. Le lien d'aperçu de la PR sert à ce test.
+- **Mémoire minimap non sauvegardée** : les bâtiments ennemis découverts
+  sont mémorisés pendant la partie ; après chargement d'une sauvegarde,
+  ils sont redécouverts à la première vision (format de sauvegarde
+  inchangé, anciennes sauvegardes intactes).
+- **Dégâts affichés** : période et technologies incluses, mais pas les
+  bonus de position (forêt gauloise, discipline romaine, garnison du
+  château affichée en texte) ni les contres d'unités.
+- **Icônes en texte brut** : messages et infobulles utilisent les jetons
+  🟡/🪨 (doré/gris) au lieu des SVG de l'interface, faute de rendu SVG
+  possible dans une chaîne ; symboles et couleurs restent cohérents.
+
+### Non fait
+- Rien du lot B n'est laissé non fait dans le code. Lots C et D : à venir
+  sur la même branche.
 
 ## Constantes `CIVARION_BALANCE`
 
@@ -168,7 +245,20 @@ buildTimeFactor:10, countdownSec:600}`,
 `genericTechBonusFactor:0.6`, `buildingHpFactor:1.3`,
 `arrowVsBuildingFactor:0.7`, `meleeVsBuildingFactor:0.85`,
 `siegeVsBuildingFactor:1`, listes `arrowTypes`/`meleeTypes`/`siegeTypes`,
-`populationCap:150`, et `prestige` (voir formule). Les valeurs de table
+`populationCap:150`, `prestige` (voir formule), et `ui` (lot B) :
+`menuFullPage`, `hudBottomHeightFactor:0.95`, `hudBottomHeightPx:141`,
+`hudRowHeightPx:38`, `hudZoneTileMinPx:52`, `hudZoneTileMinMarketPx:50`,
+`queueTilePx:48`, `queueAboveHudGapPx:8`, `idleDoubleTapMs:350`,
+`civCardHelpButtonPx:36`,
+`minimap {widthPx:360, heightPx:194, canvasWidth:720, canvasHeight:388,
+cornerRadiusPx:18, rightPx:24, bottomPx:10, transparentCorners:true,
+outlineColor:"#e0b64a", outlineWidth:4, enemyBuildingColor:"#e02318",
+enemyBuildingMemory:true, berryColor:"#ff5da2", animalColor:"#a9713f"}`,
+`resources {food/wood/gold/stone : jeton, couleur, libellé}`,
+`civUnique {romains, grecs, egyptiens, perses, carthaginois, gaulois}`.
+Fonctions pures lot B : `__cvIsDoubleTap`,
+`__cvUpdateSeenEnemyBuildings`, `__cvDisplayedDamage`.
+Les valeurs de table
 (PV bâtiments, coûts héros/merveille, effets technos) sont les valeurs
 après application de ces constantes, patchées dans le bundle.
 
@@ -232,17 +322,24 @@ résultat   : victoire 1 · défaite 0,15 · abandon 0
 ## Tests réels
 
 - Syntaxe : `node --check` sur les 4 scripts extraits de `index.html` — OK.
-- `tests/civarion.test.cjs` (Node + jsdom, dans ce dépôt) : 11 PASS —
-  constantes, dégâts vs bâtiments, article période, 3 exemples Prestige +
-  abandon + zéro mort, meilleur score local, grep chaînes affichées, ids
-  internes, menu jsdom (Civarion, Prestige, périodes, aucun ancien
-  vocabulaire), activation Prestige et lancement de partie sans erreur JS.
+- `tests/civarion.test.cjs` (Node + jsdom, dans ce dépôt) : 19 PASS —
+  lot A (constantes, dégâts vs bâtiments, article période, 3 exemples
+  Prestige + abandon + zéro mort, meilleur score local, grep chaînes
+  affichées, ids internes, menu jsdom, activation Prestige, lancement) et
+  lot B (constantes `ui`, double toucher, mémoire minimap ennemie en 4 cas,
+  dégâts affichés, grep icônes/file/minimap/menu pleine page et HTML
+  statique sans bandeau, jsdom menu pleine page + fiche civilisation « ? »
+  sans sélection + fermeture, HUD 141 px, minimap 720×388 transparente,
+  inactifs simple/double avec nombre, file visible/annulable avec image,
+  dégâts du villageois, menu paramètres pleine page, **ancienne sauvegarde
+  réécrite au format d'origine puis rechargée par l'interface**).
 - Extraction des fonctions pures du bundle patché (méthode `tests2/`,
   hors dépôt) : 11 PASS — périodes, noms, PV bâtiments, coûts héros et
   merveille, ferme non requise, cap population 150 avec maisons, technos
   paniers/irrigation, champs de nouvelle partie 6 joueurs, **ancienne
   sauvegarde du format d'origine chargée** avec défauts dérivés, aller-retour
   nouvelle sauvegarde (héros/merveille/Prestige/bâtiments détruits).
-- Non testés : iPhone/Safari réel, fluidité 6 joueurs à 150 de population,
-  partie complète jusqu'à victoire merveille ou fin Prestige sur appareil,
-  équilibrage ressenti des nouvelles valeurs.
+- Non testés : iPhone/Safari réel (dont zones sûres minimap dans les deux
+  rotations, double toucher au doigt, tailles tactiles du lot B), fluidité
+  6 joueurs à 150 de population, partie complète jusqu'à victoire
+  merveille ou fin Prestige sur appareil, équilibrage ressenti.

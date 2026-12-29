@@ -1,4 +1,4 @@
-// Tests lot A Civarion — Node, sans navigateur réel.
+// Tests lots A et B Civarion — Node, sans navigateur réel.
 // 1) Constantes et score Prestige (script injecté, évalué tel quel).
 // 2) Chaînes affichées du bundle (grep).
 // 3) Harness jsdom : menu, mode Prestige, lancement de partie.
@@ -131,6 +131,57 @@ test("ids internes inchangés", () => {
     assert.ok(html.includes(id), id);
 });
 
+// --- Lot B : constantes et fonctions pures ---
+test("constantes lot B HUD/menu/minimap", () => {
+  assert.strictEqual(B.ui.menuFullPage, true);
+  assert.strictEqual(B.ui.hudBottomHeightFactor, 0.95);
+  assert.strictEqual(B.ui.hudBottomHeightPx, 141); // 148 x 0,95
+  assert.ok(B.ui.minimap.widthPx > 320 && B.ui.minimap.heightPx > 172);
+  assert.strictEqual(B.ui.minimap.transparentCorners, true);
+  assert.strictEqual(B.ui.minimap.enemyBuildingColor, "#e02318");
+  assert.strictEqual(B.ui.minimap.berryColor, "#ff5da2");
+  assert.strictEqual(B.ui.resources.gold.token, "🟡");
+  assert.strictEqual(B.ui.resources.stone.token, "🪨");
+  assert.strictEqual(Object.keys(B.ui.civUnique).length, 6);
+});
+test("lot B double toucher villageois inactifs", () => {
+  assert.strictEqual(sandbox.__cvIsDoubleTap(1000, 1200), true);
+  assert.strictEqual(sandbox.__cvIsDoubleTap(1000, 1400), false);
+  assert.strictEqual(sandbox.__cvIsDoubleTap(0, 1000), false);
+});
+test("lot B minimap : bâtiment ennemi découvert persistant", () => {
+  const b = { id: 7, x: 10, y: 10, w: 3, h: 3, type: "tc", team: 1 };
+  let seen = sandbox.__cvUpdateSeenEnemyBuildings({}, [b], () => true);
+  assert.ok(seen[7], "découvert quand visible");
+  seen = sandbox.__cvUpdateSeenEnemyBuildings(seen, [b], () => false);
+  assert.ok(seen[7], "persistant dans le brouillard");
+  seen = sandbox.__cvUpdateSeenEnemyBuildings(seen, [], () => false);
+  assert.ok(seen[7], "détruit non revérifié : toujours affiché");
+  seen = sandbox.__cvUpdateSeenEnemyBuildings(seen, [], () => true);
+  assert.ok(!seen[7], "revérifié sur place et absent : effacé");
+});
+test("lot B dégâts affichés", () => {
+  assert.strictEqual(sandbox.__cvDisplayedDamage(10, 0, []), 10);
+  assert.strictEqual(sandbox.__cvDisplayedDamage(135, 3, [0.65]), 127.2);
+  assert.strictEqual(sandbox.__cvDisplayedDamage(8, 2, [1.18]), 12.3);
+});
+test("lot B chaînes : icônes, file, minimap, menu pleine page", () => {
+  for (const w of ["cvResIcon", "cvResText", "cvCivInfo", "cvSeenEnemyBuildings",
+                   "File de production de", "Détails de la civilisation",
+                   "villageois inactifs sélectionnés", "clearRect",
+                   "!(d||bn)&&A(\"footer\"", "!(d||bn)&&A(\"header\""])
+    assert.ok(html.includes(w), w);
+  // Or jamais argenté, pierre jamais marron : anciens jetons absents.
+  assert.strictEqual(html.split("\\uD83E\\uDE99").length - 1, 0, "coin argenté");
+  assert.strictEqual(html.split("\\uD83E\\uDDF1").length - 1, 0, "brique marron");
+  assert.strictEqual(html.split("h-[148px]").length - 1, 0, "ancien bandeau");
+  // HTML statique pré-rendu sans bandeau bas ni barre du haut.
+  const statik = html.slice(html.indexOf('<div id="root">'),
+                            html.indexOf("/* Civarion — constantes"));
+  assert.ok(!statik.includes("<footer"), "statique sans footer");
+  assert.ok(!statik.includes("<header"), "statique sans header");
+});
+
 // --- 3 + 4. jsdom + ancienne sauvegarde ---
 (async () => {
   const { JSDOM } = require("jsdom");
@@ -179,6 +230,39 @@ test("ids internes inchangés", () => {
     assert.ok(!/âge|forum|prêtre/i.test(text), "ancien vocabulaire dans le menu");
     assert.deepStrictEqual(errors, []);
   });
+  await atest("jsdom lot B menu pleine page + fiche civilisation", async () => {
+    assert.strictEqual(d.querySelector("footer"), null, "pas de bandeau bas au menu");
+    assert.strictEqual(d.querySelector("header"), null, "pas de barre du haut au menu");
+    assert.strictEqual(d.querySelector(".minimap-cv"), null, "pas de minimap au menu");
+    const helps = [...d.querySelectorAll("button")]
+      .filter((b) => b.textContent.trim() === "?");
+    assert.strictEqual(helps.length, 6, "un ? par civilisation");
+    const romains = [...d.querySelectorAll("button")]
+      .find((b) => b.textContent.includes("Romains") && b.className.includes("menu-btn"));
+    assert.ok(romains.textContent.includes("Légionnaire renforcé"), "carte courte");
+    assert.ok(!romains.textContent.includes("réseau routier"), "doctrine hors carte");
+    const helpGrecs = helps.find((b) =>
+      (b.getAttribute("aria-label") || "").includes("Grecs"));
+    helpGrecs.click();
+    await sleep(500);
+    const dialog = d.querySelector('[role="dialog"][aria-label^="Civilisation"]');
+    assert.ok(dialog, "fiche civilisation ouverte");
+    for (const w of ["Bonus", "Doctrine", "Hoplite à longue lance",
+                     "Héraclès colossal", "Temple de marbre géant"])
+      assert.ok(dialog.textContent.includes(w), w);
+    const grecs = [...d.querySelectorAll("button")]
+      .find((b) => b.textContent.includes("Grecs") && b.className.includes("menu-btn"));
+    assert.ok(!grecs.className.includes("sel"), "? ne sélectionne pas");
+    const close = [...dialog.querySelectorAll("button")]
+      .find((b) => b.textContent.trim() === "✕ Fermer");
+    assert.ok(close, "fermeture claire");
+    close.click();
+    await sleep(400);
+    assert.strictEqual(
+      d.querySelector('[role="dialog"][aria-label^="Civilisation"]'), null,
+      "fiche fermée");
+    assert.deepStrictEqual(errors, []);
+  });
   await atest("jsdom activation Prestige puis lancement partie", async () => {
     const btn = [...d.querySelectorAll("button")]
       .find((b) => b.textContent.includes("ACTIVER LE MODE PRESTIGE"));
@@ -192,6 +276,96 @@ test("ids internes inchangés", () => {
     start.click();
     await sleep(3000);
     assert.ok(d.querySelectorAll("canvas").length >= 1, "canvas de jeu");
+    assert.deepStrictEqual(errors, []);
+  });
+  await atest("jsdom lot B HUD -5%, minimap, inactifs, file, dégâts", async () => {
+    const foot = d.querySelector("footer");
+    assert.ok(foot, "bandeau bas en partie");
+    assert.strictEqual(foot.style.height, "141px", "bandeau 148 -> 141 px");
+    const mm = d.querySelector(".minimap-cv");
+    assert.ok(mm, "minimap présente");
+    assert.strictEqual(mm.width, 720);
+    assert.strictEqual(mm.height, 388);
+    assert.strictEqual(mm.style.width, "360px");
+    assert.ok(mm.className.includes("bg-transparent"), "pas de rectangle noir");
+    const idle = [...d.querySelectorAll("button")]
+      .find((b) => b.textContent.includes("Inactif"));
+    assert.ok(idle, "bouton inactifs");
+    idle.click();
+    await sleep(700);
+    assert.ok(foot.textContent.includes("Dégâts : 3"), "dégâts du villageois");
+    idle.click();
+    await sleep(80);
+    idle.click();
+    await sleep(700);
+    assert.ok(/3 unités/.test(foot.textContent), "double toucher : 3 inactifs");
+    assert.ok(d.body.textContent.includes("3 villageois inactifs sélectionnés"),
+      "nombre affiché");
+    const tc = [...d.querySelectorAll("button")]
+      .find((b) => b.getAttribute("aria-label") === "Centrer sur l'hôtel de ville");
+    tc.click();
+    await sleep(700);
+    assert.ok(foot.textContent.includes("Hôtel de ville"), "hôtel de ville sélectionné");
+    const vil = [...d.querySelectorAll("button")]
+      .find((b) => b.textContent.includes("Villageois") &&
+                   b.className.includes("big-tile"));
+    assert.ok(vil, "production villageois");
+    vil.click();
+    await sleep(900);
+    const cancel = [...d.querySelectorAll("button")]
+      .find((b) => (b.getAttribute("aria-label") || "").includes("dans la file"));
+    assert.ok(cancel, "file visible dès la sélection, annulable au toucher");
+    assert.ok(cancel.querySelector("svg"), "image de l'unité en file");
+    cancel.click();
+    await sleep(700);
+    assert.strictEqual([...d.querySelectorAll("button")]
+      .filter((b) => (b.getAttribute("aria-label") || "").includes("dans la file"))
+      .length, 0, "file annulée");
+    assert.deepStrictEqual(errors, []);
+  });
+  await atest("jsdom lot B menu paramètres pleine page + ancienne sauvegarde", async () => {
+    const menu = [...d.querySelectorAll("button")]
+      .find((b) => b.textContent.includes("☰ Menu"));
+    menu.click();
+    await sleep(700);
+    assert.strictEqual(d.querySelector("footer"), null, "paramètres sans bandeau bas");
+    assert.strictEqual(d.querySelector("header"), null, "paramètres sans barre du haut");
+    const save = [...d.querySelectorAll("button")]
+      .find((b) => b.textContent.includes("Sauvegarde rapide"));
+    assert.ok(save, "sauvegarde rapide");
+    save.click();
+    await sleep(2000);
+    // Réécrire la sauvegarde au format d'origine (avant lots A/B) : retirer
+    // les champs ajoutés, puis la recharger par l'interface.
+    const key = "empires-antiques-records-v1";
+    const db = JSON.parse(w.localStorage.getItem(key));
+    const chunks = db.sauvegardes
+      .filter((r) => r.value.chunkSlot === 0)
+      .sort((a, b) => a.value.idx - b.value.idx);
+    assert.ok(chunks.length >= 1, "morceaux de sauvegarde");
+    const data = JSON.parse(chunks.map((r) => r.value.part).join(""));
+    delete data.heroUsed;
+    delete data.wonderDestroyedBuilt;
+    delete data.prestige;
+    if (Array.isArray(data.stats))
+      data.stats = data.stats.map((s) => Array.isArray(s) ? s.slice(0, 11) : s);
+    const text = JSON.stringify(data);
+    const parts = [];
+    for (let i = 0; i < text.length; i += 8000) parts.push(text.slice(i, i + 8000));
+    assert.strictEqual(parts.length, chunks.length, "même nombre de morceaux");
+    chunks.forEach((r, i) => { r.value.part = parts[i]; });
+    w.localStorage.setItem(key, JSON.stringify(db));
+    const load = [...d.querySelectorAll("button")]
+      .find((b) => b.textContent.includes("Charger…"));
+    assert.ok(load, "bouton charger");
+    load.click();
+    await sleep(1000);
+    const slot = [...d.querySelectorAll("button")]
+      .find((b) => b.textContent.trim() === "📂 Charger");
+    assert.ok(slot, "emplacement de sauvegarde listé");
+    slot.click();
+    await sleep(2500);
+    assert.ok(d.querySelector("footer"), "ancienne sauvegarde chargée, partie reprise");
     assert.deepStrictEqual(errors, []);
   });
   console.log(`\n${pass} PASS, ${fail} FAIL`);
