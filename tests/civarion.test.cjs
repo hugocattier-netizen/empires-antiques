@@ -420,7 +420,7 @@ test("lot F overlay fiche dédié (cause .z-50 absente du CSS précompilé)", ()
     "overlay dédié z-index 120");
   assert.ok(html.includes(".z-50{z-index:50}"), ".z-50 définie");
   assert.ok(html.includes('className:"cv-civ-overlay"'), "fiche rendue dans l'overlay");
-  assert.ok(html.includes("PR9-F"), "repère version");
+  assert.ok(html.includes("C2-A"), "repère version");
   assert.ok(html.includes("cvSetCivInfo(null);let Q=u.names"),
     "fiche fermée au lancement");
 });
@@ -442,6 +442,24 @@ test("lot F minimap ancrée pointe basse (mesures écrans)", () => {
     assert.ok(L.mmBottomPx < 0, "boîte carrée descendue, losange ancré");
     assert.ok(L.physicalButtonPx >= 44, "boutons >= 44 px physiques");
   }
+});
+
+
+// --- C2 lot A ---
+test("C2-A format dixième, défense cataphracte, boucliers", () => {
+  assert.strictEqual(sandbox.__cvFormat1(7.25), "7,3");
+  assert.strictEqual(sandbox.__cvFormat1(7.2000001), "7,2");
+  assert.strictEqual(sandbox.__cvDefensePercent("cataphract", {}, 1), 10.5);
+  assert.ok(sandbox.__cvDefenseText("cataphract", {}, 1).includes("−10,5 %"));
+  assert.strictEqual(sandbox.__cvDefensePercent("shieldman", {armure:true}, 1), 15);
+  assert.strictEqual(sandbox.__cvShieldAllowed("swordsman", 0, "Fantassin"), false);
+  assert.strictEqual(sandbox.__cvShieldAllowed("shieldman", 2, "Fantassin à grand bouclier"), true);
+  assert.strictEqual(sandbox.__cvShieldAllowed("cavalry", 1, "Cavalier armé"), true);
+  assert.strictEqual(sandbox.__cvShieldAllowed("cataphract", 3, "Cataphracte doré"), true);
+  for (const w of ["__cvUnitIdentity","cataphractDefenseFactor: 0.895","C2-A"])
+    assert.ok(html.includes(w), w);
+  assert.ok(!html.includes('v.type==="hoplite")v={...v,type:"swordsman"}'), "hoplite distinct");
+  assert.ok(html.includes('v.type==="swordsman"&&K>=1'), "pas de bouclier primaire fantassin");
 });
 
 // --- 3 + 4. jsdom + ancienne sauvegarde ---
@@ -527,7 +545,7 @@ test("lot F minimap ancrée pointe basse (mesures écrans)", () => {
   });
 
   await atest("jsdom lot F scénario bug : 6 fiches, légende, sélection inchangée", async () => {
-    assert.ok(d.body.textContent.includes("PR9-F"), "repère PR9-F visible au menu");
+    assert.ok(d.body.textContent.includes("C2-A"), "repère C2-A visible au menu");
     const helps = [...d.querySelectorAll("button")]
       .filter((b) => b.textContent.trim() === "?");
     assert.strictEqual(helps.length, 6, "6 boutons informations");

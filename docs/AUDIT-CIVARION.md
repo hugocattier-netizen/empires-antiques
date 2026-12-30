@@ -740,3 +740,38 @@ malus Sparte, sélection inchangée, aucune fiche au démarrage,
 minimap bottom −89 px, ancienne sauvegarde rechargée).
 Non testé : doigt réel iPhone raccourci plein écran et Android,
 rendu visuel des couleurs et de la descente minimap sur appareil.
+
+
+# C2 — Unités, comportements, IA (depuis main 42defac, PR9-F)
+
+## Lot A — identité visuelle (repère C2-A) — fait, à valider au doigt
+Audit : hoplite dessiné comme fantassin, shieldman/garde/archerPlus sans
+silhouette propre, cavalerie/cataphracte sans bouclier, fantassin avec
+bouclier ovale dès la Période primaire, défense affichée −27,75 %.
+Correctifs branchés dans le canvas (`__cvUnitIdentity`, appelé après le
+dessin de chaque unité) : fantassin épée + bouclier seulement période ≥1
+(plume dès période 2), archer arc court + carquois simple, archer renforcé
+arc long + grand carquois + plume dorée + bordure d'armure, hoplite longue
+lance + bouclier rond équipe + crête, shieldman grand bouclier équipe,
+garde bouclier sombre/or + lance verticale + plume, éclaireur lance légère
++ bandeau équipe (aucun bouclier, période primaire), cavalerie lourde
+bouclier équipe + lance à pennon, cataphracte bouclier doré à centre équipe
++ caparaçon légèrement doré + plume, archers montés arc + carquois + selle
+équipe, char arc + roue dorée, éléphants tour/bannière équipe (dorée pour
+l'éléphant d'attaque), catapulte bras + roue équipe, baliste traverse,
+guérisseur auréole + bandeau, villageois écharpe équipe, héros rayons
+dorés, navires bande équipe sur voile/coque. Technologies bronze/forge/
+armure : reflet d'arme/plume supplémentaires.
+Boucliers : aucune unité de Période primaire n'en porte (fantassin corrigé,
+description « petit bouclier » retirée, identifiant inchangé, aucun nom
+d'unité primaire ne contient « bouclier », donc aucun renommage) ; unité
+nommée bouclier, cavalerie lourde et cataphracte en portent un visible.
+Cataphracte défense : avant 0,0 % ; après −10,5 % mêlée et flèches
+(facteur 0,895 = 70 % des −15 % de l'armure du fantassin à grand bouclier),
+constantes `c2.cataphractDefense*`, appliquée dans les dégâts subis et
+l'affichage. Valeurs : `__cvFormat1` partout (défense, dégâts, portée,
+vitesse ajoutée au HUD, tour, château, ratio Prestige) : un dixième,
+virgule française, ex. 7,2 ; PV et coûts entiers inchangés.
+Classes d'interface nouvelles : aucune (canvas + texte), donc aucun risque
+de classe absente du CSS ; classes HUD existantes vérifiées présentes
+(échappées) dans le CSS précompilé.

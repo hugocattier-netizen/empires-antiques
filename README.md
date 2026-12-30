@@ -36,4 +36,4 @@ technologies et formule Prestige : voir `docs/AUDIT-CIVARION.md`. Tests :
 
 Aperçu jouable de la branche de travail (à jour à chaque lot, sauvegardes
 de cette origine séparées de GitHub Pages) :
-https://raw.githack.com/hugocattier-netizen/empires-antiques/feature/civarion-equilibrage-hud-ia/index.html
+https://raw.githack.com/hugocattier-netizen/empires-antiques/feature/civarion-unites-comportements-ia/index.html
