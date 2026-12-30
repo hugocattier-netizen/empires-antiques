@@ -775,3 +775,29 @@ virgule française, ex. 7,2 ; PV et coûts entiers inchangés.
 Classes d'interface nouvelles : aucune (canvas + texte), donc aucun risque
 de classe absente du CSS ; classes HUD existantes vérifiées présentes
 (échappées) dans le CSS précompilé.
+
+
+## Lot B — contrôles et comportements (repère C2-B) — fait, à valider au doigt
+Double toucher bâtiment : caserne, archéerie, écurie, temple, port, marché,
+atelier, château, tour, hôtel de ville — sélectionne tous les bâtiments
+identiques construits du joueur sur la carte (jamais ennemis/alliés, jamais
+un autre type), contour de sélection existant sur chacun, HUD « Caserne × 4 »
+avec icône du bâtiment, résumé par type, file totale affichée. Production
+et recherche en groupe : bâtiment à la file la plus courte
+(`__cvShortestQueue`), recherche et changement de période lancés une seule
+fois (contrôle global), ralliement appliqué à tout le groupe en conservant
+la sélection. Tours : aucun ordre d'attaque manuel de tour n'existe dans le
+jeu (audit), donc rien à appliquer en groupe — sans objet, pas inventé.
+Un seul bâtiment du type : sélection normale.
+Ordre de déplacement : drapeau `__cvMoveOrder` sur l'ordre explicite
+(mode Déplacer et déplacement par défaut des non-militaires) ; aggro et
+riposte déjà exclues en état move, garde explicite ajoutée ; arrivée =
+reprise auto-attaque ; bloqué sans progrès >3 s = arrêt définitif et reprise
+du comportement normal ; attaque-déplacement et cible précise inchangés.
+Guérisseur : dégâts 0, jamais d'aggro/riposte (types exclus), cible au plus
+bas pourcentage de PV dans `healSearchRadius: 10`, portée de soin
+`healRange: 4,2`, distance gardée `healKeepDistance: 3,2`, recul si collé,
+cible soignée/morte/loin = autre cible puis rapprochement du groupe allié
+le plus proche, ordre de déplacement prioritaire sans soigner puis reprise,
+lueur de soin entre guérisseur et soigné. Montant/rythme inchangés
+(11 PV/s, ×1,42 avec Ferveur).
