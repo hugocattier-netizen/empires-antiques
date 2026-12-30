@@ -740,3 +740,188 @@ malus Sparte, sélection inchangée, aucune fiche au démarrage,
 minimap bottom −89 px, ancienne sauvegarde rechargée).
 Non testé : doigt réel iPhone raccourci plein écran et Android,
 rendu visuel des couleurs et de la descente minimap sur appareil.
+
+
+# C2 — Unités, comportements, IA (depuis main 42defac, PR9-F)
+
+## Lot A — identité visuelle (repère C2-A) — fait, à valider au doigt
+Audit : hoplite dessiné comme fantassin, shieldman/garde/archerPlus sans
+silhouette propre, cavalerie/cataphracte sans bouclier, fantassin avec
+bouclier ovale dès la Période primaire, défense affichée −27,75 %.
+Correctifs branchés dans le canvas (`__cvUnitIdentity`, appelé après le
+dessin de chaque unité) : fantassin épée + bouclier seulement période ≥1
+(plume dès période 2), archer arc court + carquois simple, archer renforcé
+arc long + grand carquois + plume dorée + bordure d'armure, hoplite longue
+lance + bouclier rond équipe + crête, shieldman grand bouclier équipe,
+garde bouclier sombre/or + lance verticale + plume, éclaireur lance légère
++ bandeau équipe (aucun bouclier, période primaire), cavalerie lourde
+bouclier équipe + lance à pennon, cataphracte bouclier doré à centre équipe
++ caparaçon légèrement doré + plume, archers montés arc + carquois + selle
+équipe, char arc + roue dorée, éléphants tour/bannière équipe (dorée pour
+l'éléphant d'attaque), catapulte bras + roue équipe, baliste traverse,
+guérisseur auréole + bandeau, villageois écharpe équipe, héros rayons
+dorés, navires bande équipe sur voile/coque. Technologies bronze/forge/
+armure : reflet d'arme/plume supplémentaires.
+Boucliers : aucune unité de Période primaire n'en porte (fantassin corrigé,
+description « petit bouclier » retirée, identifiant inchangé, aucun nom
+d'unité primaire ne contient « bouclier », donc aucun renommage) ; unité
+nommée bouclier, cavalerie lourde et cataphracte en portent un visible.
+Cataphracte défense : avant 0,0 % ; après −10,5 % mêlée et flèches
+(facteur 0,895 = 70 % des −15 % de l'armure du fantassin à grand bouclier),
+constantes `c2.cataphractDefense*`, appliquée dans les dégâts subis et
+l'affichage. Valeurs : `__cvFormat1` partout (défense, dégâts, portée,
+vitesse ajoutée au HUD, tour, château, ratio Prestige) : un dixième,
+virgule française, ex. 7,2 ; PV et coûts entiers inchangés.
+Classes d'interface nouvelles : aucune (canvas + texte), donc aucun risque
+de classe absente du CSS ; classes HUD existantes vérifiées présentes
+(échappées) dans le CSS précompilé.
+
+
+## Lot B — contrôles et comportements (repère C2-B) — fait, à valider au doigt
+Double toucher bâtiment : caserne, archéerie, écurie, temple, port, marché,
+atelier, château, tour, hôtel de ville — sélectionne tous les bâtiments
+identiques construits du joueur sur la carte (jamais ennemis/alliés, jamais
+un autre type), contour de sélection existant sur chacun, HUD « Caserne × 4 »
+avec icône du bâtiment, résumé par type, file totale affichée. Production
+et recherche en groupe : bâtiment à la file la plus courte
+(`__cvShortestQueue`), recherche et changement de période lancés une seule
+fois (contrôle global), ralliement appliqué à tout le groupe en conservant
+la sélection. Tours : aucun ordre d'attaque manuel de tour n'existe dans le
+jeu (audit), donc rien à appliquer en groupe — sans objet, pas inventé.
+Un seul bâtiment du type : sélection normale.
+Ordre de déplacement : drapeau `__cvMoveOrder` sur l'ordre explicite
+(mode Déplacer et déplacement par défaut des non-militaires) ; aggro et
+riposte déjà exclues en état move, garde explicite ajoutée ; arrivée =
+reprise auto-attaque ; bloqué sans progrès >3 s = arrêt définitif et reprise
+du comportement normal ; attaque-déplacement et cible précise inchangés.
+Guérisseur : dégâts 0, jamais d'aggro/riposte (types exclus), cible au plus
+bas pourcentage de PV dans `healSearchRadius: 10`, portée de soin
+`healRange: 4,2`, distance gardée `healKeepDistance: 3,2`, recul si collé,
+cible soignée/morte/loin = autre cible puis rapprochement du groupe allié
+le plus proche, ordre de déplacement prioritaire sans soigner puis reprise,
+lueur de soin entre guérisseur et soigné. Montant/rythme inchangés
+(11 PV/s, ×1,42 avec Ferveur).
+
+
+## Lot C — équilibrage et audit IA (repère C2-C)
+Formule : coût pondéré or=1,25 ; IP brut = √(PV effectifs × DPS),
+IP tactique = IP × (1+0,04×(portée−1) si distance) × √(vitesse/3) borné
+[0,8 ; 1,25]. Plafonds IP tactique/100 coût retenus par période :
+Primaire 38, Extension 36, Découvertes 34, Apogée 32 — une unité tardive
+gagne en densité par population, pas en rentabilité brute illimitée.
+Corrections bornées appliquées (≤15 %) : archerPlus et mountedArcher
+ajoutés à la liste anti-héros ×1,55 (avant ×0,55, incohérence) ;
+warElephant dégâts 7→8 (+14,3 %) ; mountedArcher PV 85→95 (+11,8 %) ;
+elephantWar nourriture 160→180 (+12,5 % sur cette ressource) ;
+galley dégâts 14→13 (−7,1 %). Héros, guérisseur, siège, uniques jugés
+séparément, identité des civilisations préservée. Simulations Lanchester
+coût égal ≈1000 et population égale 20 vs fantassin/archer/cavalier et
+contre bâtiments : voir tableau ci-dessous (audit complet) ; limites :
+collisions, kite, zone, soin, terrain non modélisés.
+
+## 2. Liste complète des unités (24)
+
+Périodes : 0 Primaire, 1 Extension, 2 Découvertes, 3 Apogée. DPS = dégâts effectifs (héros ×0,65, `warElephant` ×0,85 vs unités) ÷ rythme, **hors** facteur période et technos (ils s'appliquent ensuite, §1).
+
+| id | Nom affiché (élite Apogée) | Rôle | Coût | PV | Dégâts brut→eff. | Rythme | DPS | Portée | Vitesse nom./eff. | Défense (base + technos/vulnérabilités) | Pop | Prod. | Période | Technos requises / liées | Bâtiment |
+|---|---|---|---|---:|---|---:|---:|---:|---|---|---:|---:|---|---|---|
+| `villager` | Villageois | Civil/éco | 50 nourr. | 30 | 3→3 | 1,05 s | 2,86 | 0,9 | 2,6 / 2,11 | 0 % | 1 | 9 s | Primaire (0) | aucune ; liées : `roue` vitesse +21 % | Hôtel de ville |
+| `scout` | Éclaireur | Éclaireur | 60 nourr. | 75 | 5→5 | 1,05 s | 4,76 | 0,9 | 4,6 / 3,73 | 0 % | 1 | 10 s | Primaire (0) | aucune ; liées : `sang` PV +21 % (prod.), `fer` vitesse +15 % | Hôtel de ville + Écurie |
+| `swordsman` | Fantassin (Légionnaire) | Infanterie | 60 nourr. + 20 or | 95 | 10→10 | 1,05 s | 9,52 | 0,95 | 2,9 / 2,35 | 0 % ; armure −15 % si `armure` | 1 | 11 s | Primaire (0) | aucune ; liées : `bronze` dégâts +18 %, `armure` −15 % subis, `forgeArmes` +12 % | Caserne |
+| `archer` | Archer (Archer composite) | Archer pied | 40 nourr. + 30 bois | 60 | 8→8 | 1,5 s | 5,33 | 5,2 | 3 / 2,43 | 0 % ; −15 % si `armureArcher` | 1 | 11 s | Extension (1) | aucune ; liées : `arc` dégâts +18 %/portée +0,6, `armureArcher` −15 %, `forgeArmes` +12 % | Archerie |
+| `cavalry` | Cavalier armé | Cavalerie mêlée | 70 nourr. + 70 or | 130 | 12→12 | 1,05 s | 11,43 | 0,95 | 4,4 / 3,56 | 0 % | 1 | 14 s | Extension (1) | aucune ; liées : `sang` PV +21 % (prod.), `fer` vitesse +15 %, `forgeArmes` +12 % | Écurie |
+| `priest` | Guérisseur | Soutien | 110 or | 55 | 0→0 | — | 0 | 4,2 | 2,7 / 2,19 | 0 % | 1 | 14 s | Découvertes (2) | aucune ; liées : `ferveur` soins +42 % | Temple |
+| `fishing` | Bateau de pêche | Civil naval | 75 bois | 90 | 0→0 | — | 0 | 0,9 | 3,4 / 2,75 | 0 % | 1 | 12 s | Extension (1) | aucune ; liées : `coque` PV +24 % (prod.), `filet/chalutier/pecheHauturiere` pêche | Port |
+| `galley` | Galère de guerre (Trirème) | Naval combat | 110 bois + 50 or | 210 | 14→14 | 1,05 s | 13,33 | 5,6 | 3,8 / 3,08 | 0 % | 1 | 16 s | Extension (1) | aucune ; liées : `coque` PV +24 %, `galereLourde`+`trireme` PV/dégâts/portée, `forgeArmes` +12 % | Port |
+| `transport` | Bateau de transport | Transport naval | 120 bois | 240 | 0→0 | — | 0 | 0,9 | 3,2 / 2,59 | 0 % | 1 | 15 s | Extension (1) | aucune ; liées : `coque` PV +24 %, `transportRenforce` PV +18 %/vitesse +9 % | Port |
+| `merchant` | Bateau marchand | Commerce naval | 100 bois + 30 or | 170 | 0→0 | — | 0 | 0,9 | 3,9 / 3,16 | 0 % | 1 | 14 s | Extension (1) | aucune ; liées : `coque` PV +24 %, `voilesMarchandes` or/vitesse | Port |
+| `cart` | Charrette marchande | Commerce terrestre | 80 bois + 20 or | 110 | 0→0 | — | 0 | 0,9 | 3,1 / 2,51 | 0 % | 1 | 12 s | Extension (1) | aucune ; liées : aucune directe (`fer` non : pas dans Af) | Marché |
+| `catapult` | Catapulte | Siège zone | 160 bois + 60 or | 150 | 48→48 | 3,2 s | 15 | 8,2 | 1,55 / 1,26 | 0 % | 2 | 20 s | Découvertes (2) | aucune ; liées : `torsion` dégâts +21 %, `forgeArmes` +12 % | Atelier de siège |
+| `ballista` | Baliste | Siège anti-unités | 120 bois + 40 or | 130 | 20→20 | 1,9 s | 10,53 | 7,2 | 1,9 / 1,54 | 0 % | 2 | 16 s | Découvertes (2) | aucune ; liées : `torsion` dégâts +21 %, `forgeArmes` +12 % | Atelier de siège |
+| `hoplite` | Hoplite | Infanterie unique | 70 nourr. + 30 or | 135 | 12→12 | 1,05 s | 11,43 | 1,35 | 2,8 / 2,27 | 0 % ; armure −15 % si `armure` | 1 | 13 s | Extension (1) | Grecs uniquement ; liées : `bronze` +18 %, `armure` −15 %, `forgeArmes` +12 % | Caserne |
+| `chariot` | Char de guerre | Cavalerie distance unique | 90 bois + 60 or | 150 | 11→11 | 1,05 s | 10,48 | 4,6 | 4,5 / 3,65 | 0 % | 1 | 15 s | Découvertes (2) | Égyptiens uniquement ; liées : `fer` vitesse +15 %, `forgeArmes` +12 % (pas `arc`) | Écurie |
+| `horseArcher` | Archer à cheval | Cavalerie distance unique | 60 nourr. + 60 or | 105 | 9→9 | 1,05 s | 8,57 | 5 | 4,7 / 3,81 | 0 % | 1 | 14 s | Découvertes (2) | Perses uniquement ; liées : `fer` vitesse +15 %, `forgeArmes` +12 % (pas `arc`) | Écurie |
+| `elephantWar` | Éléphant de guerre | Cavalerie lourde unique | 160 nourr. + 90 or | 420 | 20→20 | 1,05 s | 19,05 | 1,1 | 2,5 / 2,03 | 0 % | 2 | 22 s | Découvertes (2) | Carthaginois uniquement ; liées : `fer` vitesse +15 %, `forgeArmes` +12 % (pas `sang`) | Écurie |
+| `hero` | Héros colossal — nom par civ. : Colosse de Mars / Héraclès colossal / Sphinx géant vivant / Gardien ailé colossal / Colosse de Baal / Cernunnos, dieu cornu | Héros | 1800 nourr. + 1500 or | 6800 | 135→87,75 | 1,05 s | 83,57 | 1,7 | 1,45 / 1,17 | ×0,55 subis (défaut) ; ×1,55 vs archer/horseArcher/chariot/siège/galley ; ×1,6 vs hero | 5 | 45 s | Apogée (3) | aucune ; liées : `forgeArmes` +12 % ; 1 par partie | Temple |
+| `mountedArcher` | Archer à cheval | Cavalerie distance | 70 nourr. + 50 or | 85 | 9→9 | 1,05 s | 8,57 | 5 | 4,6 / 3,73 | 0 % ; ×1,35 subis vs archer/archerPlus/cavalry/cataphract | 1 | 14 s | Apogée (3) | aucune ; liées : `arc` dégâts +18 % (sans portée), `fer` vitesse +15 %, `forgeArmes` +12 % (pas `armureArcher`) | Archerie |
+| `warElephant` | Éléphant d'attaque | Tank | 220 nourr. + 120 or | 980 | 7→5,95 | 1,05 s | 5,67 | 1,15 | 1,9 / 1,54 | 0 % ; ×1,5 subis vs archer/mountedArcher/horseArcher/hero | 3 | 24 s | Apogée (3) | aucune ; liées : `fer` vitesse +15 %, `forgeArmes` +12 % (pas `sang`) | Écurie |
+| `garde` | Garde du château | Infanterie élite | 90 nourr. + 70 or | 190 | 17→17 | 1,05 s | 16,19 | 1 | 3 / 2,43 | 0 % ; armure −15 % si `armure` | 1 | 16 s | Apogée (3) | aucune ; liées : `bronze` +18 %, `armure` −15 %, `forgeArmes` +12 % | Château |
+| `shieldman` | Fantassin à grand bouclier | Infanterie lourde | 80 nourr. + 50 or | 185 | 13→13 | 1,05 s | 12,38 | 0,95 | 2,55 / 2,07 | 0 % ; armure −15 % si `armure` | 1 | 15 s | Découvertes (2) | aucune ; liées : `bronze` +18 %, `armure` −15 %, `forgeArmes` +12 % | Caserne |
+| `archerPlus` | Archer renforcé | Archer pied | 55 nourr. + 45 bois + 25 or | 82 | 12→12 | 1,05 s | 11,43 | 5,9 | 3 / 2,43 | 0 % ; −15 % si `armureArcher` | 1 | 14 s | Découvertes (2) | aucune ; liées : `arc` dégâts +18 %/portée +0,6, `armureArcher` −15 %, `forgeArmes` +12 % | Archerie |
+| `cataphract` | Cataphracte doré | Cavalerie lourde | 150 nourr. + 170 or | 330 | 25→25 | 1,05 s | 23,81 | 1,05 | 3,35 / 2,71 | 0 % ; ×1,45 subis vs siège/hero | 2 | 22 s | Apogée (3) | aucune ; liées : `fer` vitesse +15 %, `forgeArmes` +12 % (pas `sang`) | Écurie |
+
+Notes de lecture : `priest` (Guérisseur) portée 4,2 = portée de soin. Civils/commerce/transport : `fishing` pêche, `transport` embarque 5 unités terrestres, `merchant`/`cart` commerce (revenu croissant avec la distance). `scout` produit aussi à l'écurie malgré `from:"tc"`.
+
+## 3. Indice de puissance documenté
+
+- **Coût pondéré** : nourriture/bois/pierre = 1, or = 1,25. Justification : au marché, vendre 100 d'une ressource rapporte 70 or et acheter 100 coûte 100 or au cours initial ; l'or vaut donc entre 1,0 et ≈1,43, on prend le milieu. Le coût brut (somme simple) est donné pour contrôle ; les classements ci-dessous ne changent pas si l'or vaut 1,0 ou 1,43, sauf écarts < 5 %.
+- **IP brut = √(PV × DPS effectif)**. C'est l'indice de Lanchester : à nombre égal, la force d'une masse croît comme le produit PV totaux × DPS totaux ; la racine ramène à une échelle « par unité ». Il récompense l'équilibre PV/dégâts et pénalise les extrêmes (tank sans dégâts, canon de verre).
+- **IP tactique = IP brut × facteur portée × facteur vitesse**, avec portée : 1 en mêlée, `1 + 0,04×(portée−1)` à distance (archer 5,2 → ×1,17 ; catapulte 8,2 → ×1,29) ; vitesse : `√(vitesse/3)` borné [0,8 ; 1,25]. Facteurs volontairement bornés : ils servent à vérifier que portée/mobilité compensent un IP brut faible, pas à créer un second classement arbitraire.
+- **Ratios** : IP pour 100 de coût pondéré (efficacité économique), IP tactique pour 100, IP par population (densité, plafond 150), IP par seconde de production (débit d'un bâtiment). Hors indice : zone, soin, commerce, transport, exploration, contre-multiplicateurs — traités séparément (§6–§7).
+
+| id | Coût brut / pondéré | IP brut | IP tactique | IP /100 coût | IP tact. /100 coût | IP /pop | IP /s prod. |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `hoplite` | 100 / 107,5 | 39,3 | 37,9 | 36,5 | 35,3 | 39,3 | 3,02 |
+| `swordsman` | 80 / 85 | 30,1 | 29,6 | 35,4 | 34,8 | 30,1 | 2,73 |
+| `shieldman` | 130 / 142,5 | 47,9 | 44,1 | 33,6 | 31 | 47,9 | 3,19 |
+| `elephantWar` | 250 / 272,5 | 89,4 | 81,6 | 32,8 | 30 | 44,7 | 4,07 |
+| `scout` | 60 / 60 | 18,9 | 23,4 | 31,5 | 39 | 18,9 | 1,89 |
+| `garde` | 160 / 177,5 | 55,5 | 55,5 | 31,2 | 31,2 | 55,5 | 3,47 |
+| `galley` | 160 / 172,5 | 52,9 | 70,5 | 30,7 | 40,9 | 52,9 | 3,31 |
+| `archer` | 70 / 70 | 17,9 | 20,9 | 25,6 | 29,8 | 17,9 | 1,63 |
+| `cavalry` | 140 / 157,5 | 38,5 | 46,7 | 24,5 | 29,6 | 38,5 | 2,75 |
+| `cataphract` | 320 / 362,5 | 88,6 | 93,7 | 24,5 | 25,8 | 44,3 | 4,03 |
+| `chariot` | 150 / 165 | 39,6 | 55,5 | 24 | 33,7 | 39,6 | 2,64 |
+| `archerPlus` | 125 / 131,2 | 30,6 | 36,6 | 23,3 | 27,9 | 30,6 | 2,19 |
+| `horseArcher` | 120 / 135 | 30 | 43,5 | 22,2 | 32,2 | 30 | 2,14 |
+| `ballista` | 160 / 170 | 37 | 36,9 | 21,8 | 21,7 | 18,5 | 2,31 |
+| `hero` | 3300 / 3675 | 753,8 | 603,1 | 20,5 | 16,4 | 150,8 | 16,75 |
+| `mountedArcher` | 120 / 132,5 | 27 | 38,8 | 20,4 | 29,3 | 27 | 1,93 |
+| `catapult` | 220 / 235 | 47,4 | 48,9 | 20,2 | 20,8 | 23,7 | 2,37 |
+| `warElephant` | 340 / 370 | 74,5 | 59,6 | 20,1 | 16,1 | 24,8 | 3,11 |
+| `villager` | 50 / 50 | 9,3 | 8,6 | 18,5 | 17,2 | 9,3 | 1,03 |
+| `priest`, `fishing`, `transport`, `merchant`, `cart` | — | 0 (pas de dégâts) | — | — | — | — | — |
+
+Lecture : l'efficacité économique **décroît avec les périodes** (fantassin 35,4 → garde 31,3 ; archer 25,6 → archer renforcé 23,3 ; cavalier 24,5 → cataphracte 24,5 mais pop 2) pendant que la densité par population **croît** (30 → 39 → 48 → 55 pour l'infanterie). C'est une progression cohérente et lisible : on paie plus cher par point de puissance, on gagne de la puissance par place de population. Il ne faut donc pas exiger la parité coût égal entre périodes (§5 le confirme : presque tout perd contre le fantassin à coût égal, presque tout le bat à population égale).
+
+
+### Avant / après des corrections
+| Unité | Avant | Après | Écart |
+|---|---|---|---:|
+| warElephant | dégâts 7, DPS eff. 5,67, IP 74,5 | dégâts 8, DPS eff. 6,48, IP 79,7 | +14,3 % dégâts |
+| mountedArcher | PV 85, IP 27,0 | PV 95, IP 28,5 | +11,8 % PV |
+| elephantWar | coût 160 nourr.+90 or, IP/100 32,8 | 180 nourr.+90 or, IP/100 ≈30,6 | +12,5 % nourriture |
+| galley | dégâts 14, IP tact./100 40,9 | dégâts 13, IP tact./100 ≈38,0 | −7,1 % dégâts |
+| archerPlus/mountedArcher vs héros | ×0,55 subis par le héros | ×1,55 | alignement anti-héros |
+
+
+### Audit IA — partiel chiffré, corrections graves
+Constat code + constantes : cibles villageois [20,36,54,72], armée
+[8,22,42,68] par période, récolte rayon 30, contre-composition seulement
+observée rayon 12, expansion 13–42, défense rayon 15, marché lot 100 avec
+réserve, périodes au plus tôt par difficulté, Facile sans offensive avant
+360 s. Simulation jsdom du dépôt (14 s réelles, partie lancée) : l'IA bâtit
+par chantier (jamais instantané), villageois en récolte/retour/construction,
+minuteurs sauvegardés. Non fait honnêtement : simulations multi-graines /
+multi-civilisations / miroir complètes jusqu'à fin de partie et mesures
+temps de période, banque, valeur d'armée sur partie longue — à mesurer en
+partie réelle ; ne pas déclarer l'IA validée sur ce point.
+Correction grave appliquée : le guérisseur IA envoyé en offensive visait
+la cible ennemie +2 cases (suicidaire, au contact) ; il rejoint désormais
+la première unité de son armée et soigne depuis le groupe (lot B).
+Reste imparfait : composition IA partiellement aléatoire (contre dilué),
+escorte du siège non dédiée, retraite/regroupement limités, éclairage et
+portes/murs à valider en partie longue. Aucune triche ajoutée, mêmes règles.
+
+
+## Lot D — finition (repère C2-D) — fait, à valider au doigt
+Oiseaux : groupes de 3 à 7, plafond 7, passage toutes les 18 à 42 s,
+battement d'ailes, ombre légère au sol, purement décoratifs (canvas
+écran, non sélectionnables, absents de la minimap, aucun effet ni son),
+absents des menus, de la pause et de la fin de partie (`started && !over
+&& !paused`). Constantes `c2.birds`.
+Fin de partie : overlay dédié `.cv-end-overlay` z-index 130 et bandeau bas
+`.cv-end-hidden` (visibility hidden + pointer-events none) dès `over` —
+bandeau, minimap, boutons et file de production masqués et non touchables,
+victoire, défaite et Prestige (même overlay), deux rotations. Classes
+dédiées définies dans le CSS du jeu, vérifiées par test.
