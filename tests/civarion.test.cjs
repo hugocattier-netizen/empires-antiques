@@ -420,7 +420,7 @@ test("lot F overlay fiche dédié (cause .z-50 absente du CSS précompilé)", ()
     "overlay dédié z-index 120");
   assert.ok(html.includes(".z-50{z-index:50}"), ".z-50 définie");
   assert.ok(html.includes('className:"cv-civ-overlay"'), "fiche rendue dans l'overlay");
-  assert.ok(html.includes("C2-C"), "repère version");
+  assert.ok(html.includes("C2-D"), "repère version");
   assert.ok(html.includes("cvSetCivInfo(null);let Q=u.names"),
     "fiche fermée au lancement");
 });
@@ -446,7 +446,7 @@ test("lot F minimap ancrée pointe basse (mesures écrans)", () => {
 
 
 // --- C2 lot A ---
-test("C2-C format dixième, défense cataphracte, boucliers", () => {
+test("C2-D format dixième, défense cataphracte, boucliers", () => {
   assert.strictEqual(sandbox.__cvFormat1(7.25), "7,3");
   assert.strictEqual(sandbox.__cvFormat1(7.2000001), "7,2");
   assert.strictEqual(sandbox.__cvDefensePercent("cataphract", {}, 1), 10.5);
@@ -456,14 +456,14 @@ test("C2-C format dixième, défense cataphracte, boucliers", () => {
   assert.strictEqual(sandbox.__cvShieldAllowed("shieldman", 2, "Fantassin à grand bouclier"), true);
   assert.strictEqual(sandbox.__cvShieldAllowed("cavalry", 1, "Cavalier armé"), true);
   assert.strictEqual(sandbox.__cvShieldAllowed("cataphract", 3, "Cataphracte doré"), true);
-  for (const w of ["__cvUnitIdentity","cataphractDefenseFactor: 0.895","C2-C"])
+  for (const w of ["__cvUnitIdentity","cataphractDefenseFactor: 0.895","C2-D"])
     assert.ok(html.includes(w), w);
   assert.ok(!html.includes('v.type==="hoplite")v={...v,type:"swordsman"}'), "hoplite distinct");
   assert.ok(html.includes('v.type==="swordsman"&&K>=1'), "pas de bouclier primaire fantassin");
 });
 
 
-test("C2-C groupe bâtiments, file courte, guérisseur cible", () => {
+test("C2-D groupe bâtiments, file courte, guérisseur cible", () => {
   const ents=[
     {id:1,kind:"building",type:"barracks",team:0,built:true,hp:10,queue:[1,2]},
     {id:2,kind:"building",type:"barracks",team:0,built:true,hp:10,queue:[]},
@@ -477,15 +477,23 @@ test("C2-C groupe bâtiments, file courte, guérisseur cible", () => {
     {id:11,kind:"unit",team:0,x:5,y:0,hp:20,maxHp:100},
     {id:12,kind:"unit",team:1,x:1,y:0,hp:5,maxHp:100}];
   assert.strictEqual(sandbox.__cvPickHealTarget(wounded,priest,(a,b)=>a===b).id,11);
-  for(const w of ["__cvMoveOrder","healRange: 4.2","File totale","× ${tl.length}","C2-C"])
+  for(const w of ["__cvMoveOrder","healRange: 4.2","File totale","× ${tl.length}","C2-D"])
     assert.ok(html.includes(w),w);
 });
 
 
-test("C2-C équilibrage borné et anti-héros", () => {
+test("C2-D équilibrage borné et anti-héros", () => {
   for(const w of ["hp:980,dmg:8","hp:95,dmg:9","cost:{food:180,gold:90}","hp:210,dmg:13",
-                   'r.type==="archerPlus"||r.type==="mountedArcher"',"C2-C"])
+                   'r.type==="archerPlus"||r.type==="mountedArcher"',"C2-D"])
     assert.ok(html.includes(w),w);
+});
+
+
+test("C2-D oiseaux plafonnés et fin de partie sans HUD", () => {
+  assert.strictEqual(B.c2.birds.maxBirds,7);
+  for(const w of ["__cvBirds","cv-end-overlay","cv-end-hidden","C2-D"])
+    assert.ok(html.includes(w),w);
+  assert.ok(html.includes('.cv-end-hidden{visibility:hidden!important;pointer-events:none!important}'));
 });
 
 // --- 3 + 4. jsdom + ancienne sauvegarde ---
@@ -571,7 +579,7 @@ test("C2-C équilibrage borné et anti-héros", () => {
   });
 
   await atest("jsdom lot F scénario bug : 6 fiches, légende, sélection inchangée", async () => {
-    assert.ok(d.body.textContent.includes("C2-C"), "repère C2-C visible au menu");
+    assert.ok(d.body.textContent.includes("C2-D"), "repère C2-D visible au menu");
     const helps = [...d.querySelectorAll("button")]
       .filter((b) => b.textContent.trim() === "?");
     assert.strictEqual(helps.length, 6, "6 boutons informations");

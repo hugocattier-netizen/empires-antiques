@@ -912,3 +912,16 @@ la première unité de son armée et soigne depuis le groupe (lot B).
 Reste imparfait : composition IA partiellement aléatoire (contre dilué),
 escorte du siège non dédiée, retraite/regroupement limités, éclairage et
 portes/murs à valider en partie longue. Aucune triche ajoutée, mêmes règles.
+
+
+## Lot D — finition (repère C2-D) — fait, à valider au doigt
+Oiseaux : groupes de 3 à 7, plafond 7, passage toutes les 18 à 42 s,
+battement d'ailes, ombre légère au sol, purement décoratifs (canvas
+écran, non sélectionnables, absents de la minimap, aucun effet ni son),
+absents des menus, de la pause et de la fin de partie (`started && !over
+&& !paused`). Constantes `c2.birds`.
+Fin de partie : overlay dédié `.cv-end-overlay` z-index 130 et bandeau bas
+`.cv-end-hidden` (visibility hidden + pointer-events none) dès `over` —
+bandeau, minimap, boutons et file de production masqués et non touchables,
+victoire, défaite et Prestige (même overlay), deux rotations. Classes
+dédiées définies dans le CSS du jeu, vérifiées par test.
